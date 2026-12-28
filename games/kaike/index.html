@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>开壳见喜 · 连点蚌壳开珍珠</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%,#0d4a5c 0%,#062b3a 55%,#03161f 100%);
+    display:flex;align-items:center;justify-content:center;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none;
+  }
+  #stage{
+    position:relative;
+    width:min(100vw,calc(100dvh * 9 / 16));
+    aspect-ratio:9/16;
+    max-height:100dvh;
+    overflow:hidden;
+    background:#07384a;
+    box-shadow:0 0 60px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.06);
+    touch-action:manipulation;cursor:pointer;
+  }
+  @media (min-width:560px){#stage{border-radius:22px}}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .ui{position:absolute;inset:0;pointer-events:none;z-index:5}
+  /* ---------- 顶部标题 ---------- */
+  .top{position:absolute;top:0;left:0;right:0;padding:4.5% 6% 0;text-align:center}
+  .kicker{font-size:clamp(10px,2.6vw,13px);letter-spacing:.55em;text-indent:.55em;color:rgba(190,240,238,.85);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  h1{
+    margin-top:2px;
+    font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif;
+    font-size:clamp(38px,11.5vw,58px);font-weight:900;letter-spacing:.14em;text-indent:.14em;line-height:1.15;
+    background:linear-gradient(180deg,#fff8e2 0%,#f9df9e 38%,#e9b95c 62%,#fff1c4 82%,#c98f2e 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 2px 0 rgba(90,55,0,.55)) drop-shadow(0 6px 14px rgba(0,0,0,.45));
+  }
+  .sub{margin-top:2px;font-size:clamp(11px,3vw,14px);letter-spacing:.32em;text-indent:.32em;color:rgba(255,244,214,.92);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+  .seal{
+    position:absolute;top:16%;right:7%;width:34px;height:34px;border-radius:7px;
+    background:linear-gradient(145deg,#d94f3d,#b02a1e);color:#ffe9d6;
+    font-family:"Songti SC","STSong",serif;font-size:19px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;transform:rotate(6deg);
+    box-shadow:0 3px 10px rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,233,214,.55);
+  }
+  /* ---------- 数据条 ---------- */
+  .stats{position:absolute;top:19.5%;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:0 5%}
+  .chip{
+    pointer-events:none;display:flex;align-items:center;gap:5px;
+    padding:5px 12px;border-radius:999px;font-size:12px;letter-spacing:.06em;
+    background:rgba(4,38,50,.52);border:1px solid rgba(168,230,225,.35);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.18);
+    color:#dff6f3;white-space:nowrap;
+  }
+  .chip b{color:#f7d98a;font-size:13px;font-variant-numeric:tabular-nums}
+  .chip .dot{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff,#ffe9b8 45%,#d9a94e);box-shadow:0 0 7px rgba(247,217,138,.9)}
+  /* ---------- 裂纹进度 ---------- */
+  .meter{position:absolute;left:50%;transform:translateX(-50%);bottom:12.5%;width:62%;text-align:center;transition:opacity .4s}
+  .meter .lab{font-size:12px;letter-spacing:.3em;text-indent:.3em;color:rgba(230,250,247,.95);text-shadow:0 1px 6px rgba(0,0,0,.65);margin-bottom:6px}
+  .meter .track{height:7px;border-radius:99px;background:rgba(3,30,40,.55);border:1px solid rgba(168,230,225,.4);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+  .meter .fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#7fe3d4,#f7d98a 65%,#ffb35c);box-shadow:0 0 12px rgba(247,217,138,.85);transition:width .25s cubic-bezier(.2,1.4,.4,1)}
+  /* ---------- 底部提示与按钮 ---------- */
+  .hint{
+    position:absolute;left:0;right:0;bottom:6.2%;text-align:center;
+    font-size:clamp(14px,4vw,18px);font-weight:700;letter-spacing:.42em;text-indent:.42em;
+    color:#fff6dd;text-shadow:0 2px 10px rgba(0,0,0,.7);
+    animation:hintPulse 1.6s ease-in-out infinite;transition:opacity .3s;
+  }
+  @keyframes hintPulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.06);opacity:1}}
+  .btn{
+    pointer-events:auto;position:absolute;bottom:4.6%;
+    padding:9px 16px;border-radius:999px;border:1px solid rgba(247,217,138,.65);
+    background:linear-gradient(180deg,rgba(20,80,95,.85),rgba(6,44,58,.9));
+    color:#ffeec2;font-size:13px;font-weight:700;letter-spacing:.18em;text-indent:.18em;
+    box-shadow:0 6px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25);
+    cursor:pointer;font-family:inherit;
+  }
+  .btn:active{transform:scale(.94)}
+  #btnBook{left:5%}
+  #btnSound{right:5%;letter-spacing:.05em;text-indent:0}
+  /* ---------- 开壳结果卡 ---------- */
+  .result{
+    position:absolute;left:50%;bottom:10.5%;transform:translate(-50%,26px) scale(.9);
+    width:76%;text-align:center;padding:12px 14px 12px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(255,252,240,.96),rgba(255,240,205,.94));
+    color:#5a3d12;opacity:0;pointer-events:none;
+    box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 0 0 1px rgba(201,143,46,.55),inset 0 1px 0 #fff;
+    transition:all .45s cubic-bezier(.2,1.5,.35,1);
+  }
+  .result.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
+  .result .rare{font-size:12px;font-weight:800;letter-spacing:.4em;text-indent:.4em}
+  .result .name{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:26px;font-weight:900;letter-spacing:.1em;text-indent:.1em;margin:3px 0 2px;color:#4a2f08}
+  .result .desc{font-size:13px;color:#8a6a35;letter-spacing:.08em}
+  .result .meta{margin-top:8px;display:flex;justify-content:center;gap:14px;font-size:12px;color:#a07c3c}
+  .result .meta b{color:#c98f2e;font-size:14px}
+  .result .again{
+    margin-top:10px;padding:9px 34px;border:none;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:15px;font-weight:900;letter-spacing:.3em;text-indent:.3em;color:#fff8e6;
+    background:linear-gradient(180deg,#f2b950,#d98a1f);
+    box-shadow:0 8px 20px rgba(217,138,31,.5),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(120,60,0,.35);
+  }
+  .result .again:active{transform:scale(.95)}
+  .result .newtag{
+    position:absolute;top:-11px;right:14px;padding:3px 11px;border-radius:99px;
+    background:linear-gradient(180deg,#ff7a59,#e23e22);color:#fff;font-size:11px;font-weight:900;letter-spacing:.2em;
+    box-shadow:0 5px 12px rgba(226,62,34,.5);display:none;transform:rotate(4deg);
+  }
+  /* ---------- 图鉴抽屉 ---------- */
+  .drawer{
+    position:absolute;left:0;right:0;bottom:0;z-index:9;pointer-events:auto;
+    transform:translateY(105%);transition:transform .45s cubic-bezier(.3,1.2,.4,1);
+    background:linear-gradient(180deg,rgba(10,58,72,.97),rgba(4,32,44,.98));
+    border-top:1px solid rgba(247,217,138,.5);border-radius:24px 24px 0 0;
+    padding:16px 18px calc(18px + env(safe-area-inset-bottom));
+    box-shadow:0 -18px 44px rgba(0,0,0,.55);
+  }
+  .drawer.open{transform:translateY(0)}
+  .drawer h2{font-family:"Songti SC","STSong",serif;font-size:20px;letter-spacing:.3em;text-indent:.3em;text-align:center;color:#f7d98a}
+  .drawer .dsub{text-align:center;font-size:12px;color:rgba(200,238,234,.75);margin:4px 0 14px;letter-spacing:.14em}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .cell{
+    border-radius:16px;padding:12px 4px 9px;text-align:center;
+    background:rgba(255,255,255,.055);border:1px solid rgba(168,230,225,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+  }
+  .cell .orb{width:44px;height:44px;margin:0 auto 7px;border-radius:50%;position:relative;box-shadow:inset -6px -8px 14px rgba(0,0,0,.28),0 6px 14px rgba(0,0,0,.4)}
+  .cell .orb::after{content:"";position:absolute;left:22%;top:14%;width:34%;height:24%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,0));transform:rotate(-24deg)}
+  .cell.locked .orb{background:radial-gradient(circle at 35% 30%,#4a6a72,#22393f 70%)!important;filter:grayscale(.6)}
+  .cell .cn{font-size:13px;font-weight:700;letter-spacing:.08em;color:#eaf7f4}
+  .cell.locked .cn{color:rgba(200,225,220,.45)}
+  .cell .cr{font-size:10px;letter-spacing:.22em;margin-top:2px}
+  .cell .cc{font-size:11px;color:#f7d98a;margin-top:3px;font-variant-numeric:tabular-nums}
+  .drawer .close{
+    display:block;margin:16px auto 0;padding:10px 40px;border-radius:999px;cursor:pointer;
+    border:1px solid rgba(247,217,138,.65);background:rgba(247,217,138,.12);color:#ffeec2;
+    font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.3em;text-indent:.3em;
+  }
+  .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 52%,#fffbe8 0%,rgba(255,240,190,.55) 40%,transparent 72%);opacity:0;pointer-events:none;z-index:4}
+</style>
+</head>
+<body>
+<div id="stage" role="button" aria-label="连点蚌壳开珍珠" tabindex="0">
+  <canvas id="cv"></canvas>
+  <div class="flash" id="flash"></div>
+  <div class="ui">
+    <div class="top">
+      <div class="kicker">深 海 宝 藏</div>
+      <h1>开壳见喜</h1>
+      <div class="sub">连点蚌壳 · 开出你的珍珠</div>
+    </div>
+    <div class="seal">喜</div>
+    <div class="stats">
+      <div class="chip">已开 <b id="stOpen">0</b> 颗</div>
+      <div class="chip"><span class="dot"></span>图鉴 <b id="stBook">0/7</b></div>
+      <div class="chip">幸运分 <b id="stScore">0</b></div>
+    </div>
+    <div class="meter" id="meter">
+      <div class="lab" id="meterLab">蚌壳完好 · 用力点它</div>
+      <div class="track"><div class="fill" id="meterFill"></div></div>
+    </div>
+    <div class="hint" id="hint">点 击 蚌 壳</div>
+    <button class="btn" id="btnBook">珍珠图鉴</button>
+    <button class="btn" id="btnSound">音效：开</button>
+    <div class="result" id="result">
+      <div class="newtag" id="newTag">新图鉴!</div>
+      <div class="rare" id="rRare">★★★ 稀有</div>
+      <div class="name" id="rName">粉珍珠</div>
+      <div class="desc" id="rDesc">霞光初染，温柔恰好。</div>
+      <div class="meta"><span>直径 <b id="rSize">11.2mm</b></span><span>幸运分 <b id="rScore">+20</b></span></div>
+      <button class="again" id="btnAgain">再开一颗</button>
+    </div>
+  </div>
+  <div class="drawer" id="drawer">
+    <h2>珍 珠 图 鉴</h2>
+    <div class="dsub" id="drawerSub">集齐七种，开出传说彩虹珠</div>
+    <div class="grid" id="grid"></div>
+    <button class="close" id="btnClose">收 起</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ================= 基础 ================= */
+var stage=document.getElementById('stage'), cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+var W=540,H=960,DPR=1;
+function resize(){
+  var r=stage.getBoundingClientRect();
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=r.width;H=r.height;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize',resize);
+
+/* 确定性随机，保证纹理稳定精细 */
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var srnd=mulberry(20261228);
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function lerp(a,b,t){return a+(b-a)*t}
+function easeOutCubic(t){return 1-Math.pow(1-t,3)}
+function easeOutBack(t){var c=1.9;return 1+ (c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)}
+
+/* ================= 珍珠类型 ================= */
+var TYPES=[
+ {id:'empty', name:'空壳',     rare:'空空如也', stars:0, prob:0.24, score:5,   color:'#b9c4bd', glow:'rgba(190,210,200,', desc:'只有细沙和小螃蟹，下一颗必有喜。', orb:'radial-gradient(circle at 35% 30%,#e8efe9,#9fb3a8 55%,#64766c)'},
+ {id:'white', name:'白珍珠',   rare:'普通',     stars:1, prob:0.33, score:10,  color:'#fdf6e9', glow:'rgba(255,246,220,', desc:'月光凝成的圆满，温润如玉。',       orb:'radial-gradient(circle at 35% 30%,#ffffff,#f3e9d2 55%,#c9b489)'},
+ {id:'pink',  name:'粉珍珠',   rare:'优良',     stars:2, prob:0.18, score:25,  color:'#ffc7d6', glow:'rgba(255,180,205,', desc:'霞光初染，温柔恰好。',             orb:'radial-gradient(circle at 35% 30%,#fff0f4,#ffb9cd 55%,#e57f9f)'},
+ {id:'purple',name:'紫珍珠',   rare:'稀有',     stars:3, prob:0.11, score:50,  color:'#cdb2ff', glow:'rgba(190,155,255,', desc:'深海晚霞，贵气逼人。',             orb:'radial-gradient(circle at 35% 30%,#f2eaff,#b995f2 55%,#7a4fc4)'},
+ {id:'black', name:'黑珍珠',   rare:'珍稀',     stars:4, prob:0.07, score:100, color:'#5a6472', glow:'rgba(140,170,200,', desc:'夜色与虹彩同体，神秘莫测。',       orb:'radial-gradient(circle at 35% 30%,#aebfd0,#46525f 45%,#141a20)'},
+ {id:'gold',  name:'金珠',     rare:'传说',     stars:5, prob:0.05, score:250, color:'#ffd968', glow:'rgba(255,205,80,',  desc:'金光乍泄！这一颗价值连城。',       orb:'radial-gradient(circle at 35% 30%,#fff6cf,#ffd968 50%,#c98a12)'},
+ {id:'rainbow',name:'彩虹母贝珠',rare:'神话',    stars:6, prob:0.02, score:888, color:'#a8f0e0', glow:'rgba(150,240,220,', desc:'七彩虹光流转，万中无一的神话。',   orb:'conic-gradient(from 210deg,#ffb9cd,#ffe9a8,#a8f0c8,#a8d8ff,#d8b2ff,#ffb9cd)'}
+];
+var RARE_COLOR={0:'#8a9a92',1:'#9a8a6a',2:'#e57f9f',3:'#8a5fd0',4:'#3d4a57',5:'#d98a1f',6:'#0fa08a'};
+
+function rollType(){
+  var r=Math.random(),acc=0;
+  for(var i=0;i<TYPES.length;i++){acc+=TYPES[i].prob;if(r<acc)return TYPES[i]}
+  return TYPES[1];
+}
+
+/* ================= 存档 ================= */
+var save={open:0,score:0,counts:{},sound:true};
+try{var s=localStorage.getItem('kaikejianxi');if(s)save=Object.assign(save,JSON.parse(s))}catch(e){}
+function persist(){try{localStorage.setItem('kaikejianxi',JSON.stringify(save))}catch(e){}}
+
+/* ================= 状态 ================= */
+var phase='closed';            /* closed | opening | open */
+var hpMax=10,hp=10,cracks=[],chips=[],dusts=[],rings=[],floats=[],sparkles=[];
+var curType=rollType(),pearlMM=11,pearlScale=1;
+var shake=0,pulse=0,openT=0,openStart=0,enterT=1,flashA=0,combo=0,lastTap=0,round=0,resultShown=false;
+var CX=0,CY=0,R=0;
+
+function newShell(first){
+  phase='closed';cracks=[];chips=[];dusts=[];rings=[];floats=[];sparkles=[];
+  hpMax=9+Math.floor(Math.random()*4);hp=hpMax;
+  curType=rollType();
+  pearlMM=+(8.5+Math.random()*7.5).toFixed(1);
+  pearlScale=0.88+Math.random()*0.34;
+  openT=0;combo=0;enterT=first?1:0;round++;resultShown=false;
+  document.getElementById('result').classList.remove('show');
+  updateMeter();updateStats();
+  var hint=document.getElementById('hint');hint.style.animation='';hint.style.opacity=1;hint.textContent='点 击 蚌 壳';
+  document.getElementById('meter').style.opacity=1;
+}
+function progress(){return 1-hp/hpMax}
+function updateStats(){
+  document.getElementById('stOpen').textContent=save.open;
+  var got=TYPES.filter(function(t){return (save.counts[t.id]||0)>0}).length;
+  document.getElementById('stBook').textContent=got+'/7';
+  document.getElementById('stScore').textContent=save.score;
+}
+function updateMeter(){
+  var p=progress();
+  document.getElementById('meterFill').style.width=(p*100)+'%';
+  var lab=document.getElementById('meterLab');
+  if(phase!=='closed'){lab.textContent='开 壳 见 喜 !';return}
+  lab.textContent = p===0?'蚌壳完好 · 用力点它':p<0.35?'咔… 出现细纹了':p<0.65?'裂纹扩散中 · 继续点':p<0.9?'壳里透出光了 · 快开了':'就差最后一击 !';
+}
+
+/* ================= 环境素材（预生成） ================= */
+var bubbles=[],plankton=[],sandGrains=[],shellSpeck=[],stars=[];
+(function(){
+  var i;
+  for(i=0;i<42;i++)bubbles.push({x:srnd(),y:srnd(),r:2+srnd()*9,sp:0.014+srnd()*0.035,ph:srnd()*6.28,front:srnd()<0.22});
+  for(i=0;i<90;i++)plankton.push({x:srnd(),y:srnd()*0.8,r:0.6+srnd()*1.8,ph:srnd()*6.28});
+  for(i=0;i<420;i++)sandGrains.push({x:srnd(),y:srnd(),r:0.6+srnd()*1.9,l:srnd()});
+  for(i=0;i<340;i++){var a=srnd()*6.283,d=Math.sqrt(srnd());shellSpeck.push({x:Math.cos(a)*d*0.9,y:Math.sin(a)*d,r:0.7+srnd()*2.4,l:srnd()})}
+  for(i=0;i<26;i++)stars.push({x:srnd(),y:srnd(),r:1+srnd()*2.2,ph:srnd()*6.28});
+})();
+
+/* ================= 音效：WebAudio 合成碎裂 ASMR ================= */
+var AC=null,master=null,noiseBuf=null;
+function audioInit(){
+  if(AC)return;
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain();master.gain.value=save.sound?0.9:0;master.connect(AC.destination);
+    var len=AC.sampleRate*1.2;noiseBuf=AC.createBuffer(1,len,AC.sampleRate);
+    var d=noiseBuf.getChannelData(0);
+    for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+  }catch(e){}
+}
+function noiseHit(t0,dur,freqFrom,freqTo,vol,type,q){
+  var src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+  var f=AC.createBiquadFilter();f.type=type||'bandpass';f.Q.value=q||1.1;
+  f.frequency.setValueAtTime(freqFrom,t0);
+  f.frequency.exponentialRampToValueAtTime(Math.max(40,freqTo),t0+dur);
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  src.connect(f);f.connect(g);g.connect(master);
+  src.start(t0);src.stop(t0+dur+0.05);
+}
+function crackSound(big){
+  if(!AC)return;var t=AC.currentTime;
+  /* 主碎裂：高频脆响扫到低频 */
+  noiseHit(t,big?0.55:0.22,big?3200:2400+Math.random()*900,300,big?0.85:0.5,'bandpass',0.9);
+  noiseHit(t,0.09,5200,2600,0.32,'highpass',0.7);
+  /* 细碎的二次咔哒（ASMR 颗粒感） */
+  var n=big?16:7;
+  for(var i=0;i<n;i++){
+    var dt=Math.random()*(big?0.42:0.16);
+    noiseHit(t+dt,0.03+Math.random()*0.04,1800+Math.random()*3800,900,0.10+Math.random()*0.16,'bandpass',6);
+  }
+  /* 低频闷响 */
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';o.frequency.setValueAtTime(big?130:105,t);
+  o.frequency.exponentialRampToValueAtTime(42,t+(big?0.4:0.18));
+  g.gain.setValueAtTime(big?0.5:0.28,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+(big?0.45:0.2));
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+0.5);
+}
+function creakSound(){
+  if(!AC)return;var t=AC.currentTime;
+  noiseHit(t,0.28,700,1500,0.07,'bandpass',14);
+  noiseHit(t+0.05,0.2,420,900,0.05,'bandpass',16);
+}
+function bubblePop(){
+  if(!AC)return;var t=AC.currentTime;
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';var f0=520+Math.random()*520;
+  o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(f0*1.9,t+0.09);
+  g.gain.setValueAtTime(0.06,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+0.13);
+}
+function chime(freq,t0,vol,dur){
+  [1,2.76,5.4].forEach(function(m,i){
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type='sine';o.frequency.value=freq*m;
+    g.gain.setValueAtTime(vol/(i+1.6),t0);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+0.05);
+  });
+}
+function revealSound(starsN){
+  if(!AC)return;var t=AC.currentTime;
+  var scale=[523.25,587.33,659.25,783.99,880,1046.5,1318.5,1568];
+  var notes=starsN===0?[392,329.63]:scale.slice(0,3+starsN);
+  notes.forEach(function(f,i){chime(f,t+i*0.11,0.20,1.5)});
+  if(starsN>=5){chime(2093,t+notes.length*0.11,0.16,2.2);noiseHit(t,0.9,7000,9000,0.05,'highpass',0.6)}
+}
+
+/* ================= 蚌壳几何 ================= */
+function outlinePoint(a,cx,cy,r){
+  var x0=Math.sin(a),y0=-Math.cos(a);
+  if(y0>0)x0*=1-0.40*Math.pow(y0,1.55);          /* 底部铰链收窄 */
+  else x0*=1+0.05*(-y0);                          /* 顶部展开 */
+  var m=1+0.020*Math.sin(a*11+0.7)+0.011*Math.sin(a*23+2.1); /* 扇贝裙边 */
+  return {
+    x:cx+x0*r*0.93*m+Math.sin(a*2)*r*0.012,
+    y:cy+y0*r*1.03*m+(y0>0?y0*y0*r*0.10:0)
+  };
+}
+function shellPath(cx,cy,r){
+  var N=96,pts=[];
+  for(var i=0;i<N;i++)pts.push(outlinePoint(i/N*Math.PI*2,cx,cy,r));
+  ctx.beginPath();
+  var mx=(pts[0].x+pts[N-1].x)/2,my=(pts[0].y+pts[N-1].y)/2;
+  ctx.moveTo(mx,my);
+  for(i=0;i<N;i++){
+    var p=pts[i],q=pts[(i+1)%N];
+    ctx.quadraticCurveTo(p.x,p.y,(p.x+q.x)/2,(p.y+q.y)/2);
+  }
+  ctx.closePath();
+}
+
+/* 绘制一片壳瓣：mode='outer' 外壳 / 'inner' 内侧珍珠层 */
+function drawValve(cx,cy,r,mode,seedShift){
+  var hinge={x:cx,y:cy+r*1.08};
+  /* 壳体厚度暗边 */
+  shellPath(cx,cy+r*0.022,r*1.012);
+  ctx.fillStyle=mode==='outer'?'#4a3428':'#8a5a63';ctx.fill();
+  /* 主体渐变 */
+  shellPath(cx,cy,r);
+  var g=ctx.createRadialGradient(cx-r*0.38,cy-r*0.52,r*0.1,cx,cy,r*1.45);
+  if(mode==='outer'){
+    g.addColorStop(0,'#f2dcb2');g.addColorStop(0.32,'#dcb98c');
+    g.addColorStop(0.58,'#b0825c');g.addColorStop(0.82,'#7d563e');g.addColorStop(1,'#4e3426');
+  }else{
+    g.addColorStop(0,'#fffaf2');g.addColorStop(0.35,'#ffe3ec');
+    g.addColorStop(0.62,'#f6c9d8');g.addColorStop(0.85,'#c9a8c8');g.addColorStop(1,'#8d7bb0');
+  }
+  ctx.fillStyle=g;ctx.fill();
+
+  ctx.save();shellPath(cx,cy,r);ctx.clip();
+
+  /* 虹彩光晕层 */
+  ctx.globalCompositeOperation='screen';
+  var irid=mode==='outer'
+    ?[['rgba(255,183,213,0.34)',-0.34,-0.30,0.95],['rgba(140,230,220,0.30)',0.42,-0.12,0.9],['rgba(255,222,150,0.30)',0.05,0.34,1.0],['rgba(178,156,255,0.22)',-0.45,0.42,0.8]]
+    :[['rgba(255,190,220,0.5)',-0.3,-0.25,1.0],['rgba(150,240,230,0.45)',0.4,0.1,0.95],['rgba(255,230,170,0.45)',0,0.45,1.05],['rgba(200,170,255,0.4)',-0.45,0.4,0.85]];
+  irid.forEach(function(p){
+    var rg=ctx.createRadialGradient(cx+p[1]*r,cy+p[2]*r,0,cx+p[1]*r,cy+p[2]*r,p[3]*r);
+    rg.addColorStop(0,p[0]);rg.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=rg;ctx.fillRect(cx-r*1.2,cy-r*1.3,r*2.4,r*2.7);
+  });
+  ctx.globalCompositeOperation='source-over';
+
+  /* 放射肋纹：从铰链扇形展开 */
+  var ribs=27;
+  for(var i=0;i<ribs;i++){
+    var a=-1.32+ (i/(ribs-1))*2.64;
+    var end=outlinePoint(a,cx,cy,r*0.995);
+    var bend=Math.sin(a)*r*0.10;
+    var mxp=(hinge.x+end.x)/2+bend,myp=(hinge.y+end.y)/2-r*0.04;
+    var dark=i%2===0;
+    ctx.beginPath();ctx.moveTo(hinge.x,hinge.y);
+    ctx.quadraticCurveTo(mxp,myp,end.x,end.y);
+    ctx.strokeStyle=mode==='outer'
+      ?(dark?'rgba(84,54,36,0.34)':'rgba(255,240,205,0.30)')
+      :(dark?'rgba(170,110,140,0.20)':'rgba(255,255,255,0.42)');
+    ctx.lineWidth=r*(dark?0.030:0.020);ctx.lineCap='round';ctx.stroke();
+    /* 肋纹高光细线 */
+    ctx.beginPath();ctx.moveTo(hinge.x+2,hinge.y);
+    ctx.quadraticCurveTo(mxp+2,myp,end.x+2,end.y);
+    ctx.strokeStyle=mode==='outer'?'rgba(255,248,225,0.20)':'rgba(255,255,255,0.35)';
+    ctx.lineWidth=Math.max(1,r*0.007);ctx.stroke();
+  }
+  /* 生长年轮 */
+  for(var k=1;k<=7;k++){
+    var s=1-k*0.115;
+    shellPath(cx,cy+r*(1-s)*0.62,r*s);
+    ctx.strokeStyle=mode==='outer'
+      ?(k%2?'rgba(90,58,38,0.30)':'rgba(255,238,200,0.24)')
+      :(k%2?'rgba(190,130,160,0.20)':'rgba(255,255,255,0.34)');
+    ctx.lineWidth=r*(0.010+ (k%3)*0.005);ctx.stroke();
+  }
+  /* 斑点颗粒 */
+  for(i=0;i<shellSpeck.length;i++){
+    var sp=shellSpeck[i];
+    var sx=cx+sp.x*r*0.93,sy=cy+sp.y*r*1.0;
+    ctx.beginPath();ctx.arc(sx,sy,sp.r*(r/190),0,6.283);
+    ctx.fillStyle=sp.l<0.55
+      ?(mode==='outer'?'rgba(70,44,28,'+(0.10+sp.l*0.22)+')':'rgba(200,140,170,'+(0.08+sp.l*0.14)+')')
+      :'rgba(255,250,235,'+(0.10+sp.l*0.20)+')';
+    ctx.fill();
+  }
+  if(mode==='outer'){
+    /* 藤壶小簇 */
+    var barn=[[-0.74,-0.50,0.052],[-0.63,-0.64,0.040],[0.71,-0.42,0.046],[0.61,-0.58,0.036],[-0.81,0.06,0.038],[0.79,0.15,0.042]];
+    barn.forEach(function(b){
+      var bx=cx+b[0]*r,by=cy+b[1]*r,br=b[2]*r;
+      var bg=ctx.createRadialGradient(bx-br*0.3,by-br*0.35,br*0.1,bx,by,br);
+      bg.addColorStop(0,'#f2ead8');bg.addColorStop(0.7,'#c9b896');bg.addColorStop(1,'#8a7554');
+      ctx.beginPath();ctx.arc(bx,by,br,0,6.283);ctx.fillStyle=bg;ctx.fill();
+      ctx.beginPath();ctx.arc(bx,by,br*0.46,0,6.283);ctx.fillStyle='#5d4a33';ctx.fill();
+      ctx.beginPath();ctx.arc(bx-br*0.12,by-br*0.14,br*0.26,0,6.283);ctx.fillStyle='#57432c';ctx.fill();
+      for(var j=0;j<7;j++){
+        var aa=j/7*6.283;
+        ctx.beginPath();ctx.moveTo(bx+Math.cos(aa)*br*0.5,by+Math.sin(aa)*br*0.5);
+        ctx.lineTo(bx+Math.cos(aa)*br*0.96,by+Math.sin(aa)*br*0.96);
+        ctx.strokeStyle='rgba(110,88,58,0.55)';ctx.lineWidth=Math.max(1,br*0.09);ctx.stroke();
+      }
+    });
+    /* 海藻附着 */
+    [[-0.5,0.62,0.42],[0.55,0.55,0.36],[0.05,0.85,0.4]].forEach(function(p){
+      var ag=ctx.createRadialGradient(cx+p[0]*r,cy+p[1]*r,0,cx+p[0]*r,cy+p[1]*r,p[2]*r);
+      ag.addColorStop(0,'rgba(64,140,92,0.34)');ag.addColorStop(1,'rgba(64,140,92,0)');
+      ctx.fillStyle=ag;ctx.fillRect(cx-r*1.2,cy-r*1.3,r*2.4,r*2.7);
+    });
+  }
+  /* 釉面高光 */
+  ctx.save();
+  ctx.translate(cx-r*0.36,cy-r*0.48);ctx.rotate(-0.62);
+  var hg=ctx.createRadialGradient(0,0,0,0,0,r*0.72);
+  hg.addColorStop(0,'rgba(255,255,255,'+(mode==='outer'?0.42:0.55)+')');
+  hg.addColorStop(0.55,'rgba(255,255,255,0.12)');
+  hg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=hg;
+  ctx.beginPath();ctx.ellipse(0,0,r*0.72,r*0.30,0,0,6.283);ctx.fill();
+  ctx.restore();
+  /* 底部暗角 */
+  var vg=ctx.createLinearGradient(0,cy+r*0.25,0,cy+r*1.18);
+  vg.addColorStop(0,'rgba(30,18,10,0)');vg.addColorStop(1,'rgba(30,18,10,0.38)');
+  ctx.fillStyle=vg;ctx.fillRect(cx-r*1.2,cy-r*1.3,r*2.4,r*2.7);
+  ctx.restore();
+
+  /* 边缘轮廓光 */
+  shellPath(cx,cy,r);
+  var eg=ctx.createLinearGradient(cx-r,cy-r,cx+r*0.7,cy+r);
+  eg.addColorStop(0,'rgba(255,252,235,0.95)');
+  eg.addColorStop(0.45,mode==='outer'?'rgba(216,178,128,0.75)':'rgba(255,214,230,0.9)');
+  eg.addColorStop(1,'rgba(70,44,30,0.85)');
+  ctx.strokeStyle=eg;ctx.lineWidth=Math.max(2,r*0.014);ctx.stroke();
+}
+
+/* 裂纹绘制：暗芯 + 高光边 + 透光 */
+function drawCracks(){
+  if(!cracks.length)return;
+  var p=progress(),leak=phase==='closed'?clamp((p-0.55)/0.45,0,1):1;
+  cracks.forEach(function(c){
+    c.lines.forEach(function(line){
+      if(leak>0.05){
+        ctx.beginPath();
+        line.pts.forEach(function(pt,i){i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y)});
+        ctx.strokeStyle=curType.glow+(0.55*leak)+')';
+        ctx.lineWidth=line.w*3.4;ctx.lineCap='round';ctx.lineJoin='round';
+        ctx.shadowColor=curType.color;ctx.shadowBlur=16*leak;
+        ctx.stroke();ctx.shadowBlur=0;
+      }
+      ctx.beginPath();
+      line.pts.forEach(function(pt,i){i?ctx.lineTo(pt.x+1.2,pt.y+1.4):ctx.moveTo(pt.x+1.2,pt.y+1.4)});
+      ctx.strokeStyle='rgba(255,244,214,0.40)';ctx.lineWidth=line.w*0.75;
+      ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+      ctx.beginPath();
+      line.pts.forEach(function(pt,i){i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y)});
+      ctx.strokeStyle='rgba(44,29,19,0.85)';ctx.lineWidth=line.w;ctx.stroke();
+    });
+    /* 撞击点碎星 */
+    ctx.beginPath();ctx.arc(c.x,c.y,2.6,0,6.283);
+    ctx.fillStyle='rgba(30,18,12,0.9)';ctx.fill();
+  });
+}
+function genCrack(x,y,big){
+  var lines=[];
+  var mainDirs=big?6:2+Math.floor(Math.random()*2);
+  for(var d=0;d<mainDirs;d++){
+    var ang=Math.random()*Math.PI*2;
+    /* 裂纹偏向壳缘方向扩散 */
+    var toEdge=Math.atan2(y-CY,x-CX);
+    if(Math.random()<0.55)ang=toEdge+(Math.random()-0.5)*1.7;
+    var pts=[{x:x,y:y}],px=x,py=y;
+    var segs=4+Math.floor(Math.random()*3)+(big?2:0);
+    for(var s=0;s<segs;s++){
+      ang+=(Math.random()-0.5)*0.85;
+      var step=R*(0.055+Math.random()*0.06)*(big?1.3:1);
+      px+=Math.cos(ang)*step;py+=Math.sin(ang)*step;
+      /* 约束在壳内 */
+      var dx=(px-CX)/(R*0.90),dy=(py-CY)/(R*1.0),dd=Math.sqrt(dx*dx+dy*dy);
+      if(dd>0.97){px=CX+dx/dd*R*0.90*0.97;py=CY+dy/dd*R*0.97}
+      pts.push({x:px,y:py});
+      if(Math.random()<0.42&&s>0){ /* 分叉 */
+        var ba=ang+(Math.random()<0.5?-1:1)*(0.6+Math.random()*0.7);
+        var bpts=[{x:px,y:py}],bx=px,by=py;
+        var bn=2+Math.floor(Math.random()*3);
+        for(var b=0;b<bn;b++){
+          ba+=(Math.random()-0.5)*0.7;
+          bx+=Math.cos(ba)*R*0.045;by+=Math.sin(ba)*R*0.045;
+          var bdx=(bx-CX)/(R*0.90),bdy=(by-CY)/(R*1.0),bdd=Math.sqrt(bdx*bdx+bdy*bdy);
+          if(bdd>0.97){bx=CX+bdx/bdd*R*0.90*0.97;by=CY+bdy/bdd*R*0.97}
+          bpts.push({x:bx,y:by});
+        }
+        lines.push({pts:bpts,w:Math.max(0.7,R*0.0045)});
+      }
+    }
+    lines.push({pts:pts,w:Math.max(1.1,R*(big?0.010:0.0075))});
+  }
+  cracks.push({x:x,y:y,lines:lines});
+  if(cracks.length>26)cracks.splice(0,cracks.length-26);
+}
+
+/* ================= 背景：海底光影 ================= */
+function drawBackground(t){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#5fb8bd');g.addColorStop(0.28,'#2b7f8f');
+  g.addColorStop(0.58,'#14566b');g.addColorStop(0.85,'#0a3a4e');g.addColorStop(1,'#072c3e');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  /* 水面波光 */
+  ctx.save();ctx.globalCompositeOperation='screen';
+  for(var i=0;i<5;i++){
+    ctx.beginPath();
+    var yy=H*0.015+i*H*0.022;
+    for(var x=0;x<=W;x+=14){
+      var y=yy+Math.sin(x*0.02+t*0.0012+i*1.7)*4;
+      x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle='rgba(220,255,250,'+(0.20-i*0.032)+')';
+    ctx.lineWidth=2.4-i*0.3;ctx.stroke();
+  }
+  /* 丁达尔光柱 */
+  for(i=0;i<6;i++){
+    var bx=W*(0.06+i*0.17)+Math.sin(t*0.00035+i*2.1)*W*0.03;
+    var sway=Math.sin(t*0.00028+i)*W*0.05;
+    var lg=ctx.createLinearGradient(bx,0,bx+sway,H*0.78);
+    lg.addColorStop(0,'rgba(200,250,240,0.20)');
+    lg.addColorStop(0.6,'rgba(160,230,225,0.07)');
+    lg.addColorStop(1,'rgba(160,230,225,0)');
+    ctx.beginPath();
+    ctx.moveTo(bx-W*0.035,0);ctx.lineTo(bx+W*0.05,0);
+    ctx.lineTo(bx+sway+W*0.13,H*0.78);ctx.lineTo(bx+sway-W*0.10,H*0.78);
+    ctx.closePath();ctx.fillStyle=lg;ctx.fill();
+  }
+  ctx.restore();
+  /* 远景礁石剪影 */
+  ctx.fillStyle='rgba(8,52,66,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(0,H*0.80);
+  ctx.quadraticCurveTo(W*0.10,H*0.66,W*0.20,H*0.78);
+  ctx.quadraticCurveTo(W*0.27,H*0.86,W*0.30,H*0.90);
+  ctx.lineTo(0,H*0.92);ctx.closePath();ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(W,H*0.76);
+  ctx.quadraticCurveTo(W*0.90,H*0.62,W*0.81,H*0.76);
+  ctx.quadraticCurveTo(W*0.75,H*0.85,W*0.72,H*0.90);
+  ctx.lineTo(W,H*0.92);ctx.closePath();ctx.fill();
+  /* 浮游微粒 */
+  plankton.forEach(function(p){
+    var px=(p.x+Math.sin(t*0.0004+p.ph)*0.012)*W;
+    var py=((p.y+t*0.000006*(1+p.r))%0.85)*H;
+    ctx.beginPath();ctx.arc(px,py,p.r,0,6.283);
+    ctx.fillStyle='rgba(220,250,245,'+(0.16+0.14*Math.sin(t*0.002+p.ph))+')';ctx.fill();
+  });
+}
+function drawSand(t){
+  var top=H*0.845;
+  var g=ctx.createLinearGradient(0,top,0,H);
+  g.addColorStop(0,'#e8d3a3');g.addColorStop(0.35,'#cdb07e');g.addColorStop(1,'#8a6f45');
+  ctx.beginPath();ctx.moveTo(0,H);
+  ctx.lineTo(0,top+H*0.03);
+  ctx.quadraticCurveTo(W*0.28,top-H*0.018,W*0.52,top+H*0.012);
+  ctx.quadraticCurveTo(W*0.78,top+H*0.04,W,top+H*0.005);
+  ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+  /* 沙纹 */
+  ctx.save();ctx.clip();
+  for(var i=0;i<7;i++){
+    ctx.beginPath();
+    var yy=top+H*(0.035+i*0.024);
+    for(var x=0;x<=W;x+=16){
+      var y=yy+Math.sin(x*0.018+i*2.2)*3.2;
+      x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=i%2?'rgba(255,240,200,0.20)':'rgba(120,90,50,0.18)';
+    ctx.lineWidth=2.2;ctx.stroke();
+  }
+  /* 焦散光斑 */
+  ctx.globalCompositeOperation='screen';
+  for(i=0;i<22;i++){
+    var cx2=((i*0.173+Math.sin(t*0.0006+i*2.4)*0.02)%1)*W;
+    var cy2=top+H*(0.03+((i*0.291)%0.13));
+    ctx.beginPath();
+    ctx.ellipse(cx2,cy2,W*(0.05+0.03*Math.sin(t*0.001+i)),H*0.006,0,0,6.283);
+    ctx.fillStyle='rgba(255,250,215,'+(0.10+0.07*Math.sin(t*0.0016+i*1.9))+')';ctx.fill();
+  }
+  ctx.globalCompositeOperation='source-over';
+  sandGrains.forEach(function(p){
+    ctx.beginPath();ctx.arc(p.x*W,top+p.y*(H-top),p.r,0,6.283);
+    ctx.fillStyle=p.l<0.5?'rgba(110,82,44,'+(0.15+p.l*0.3)+')':'rgba(255,244,205,'+(0.2+p.l*0.25)+')';
+    ctx.fill();
+  });
+  ctx.restore();
+  /* 小贝壳与海星 */
+  drawMiniShell(W*0.13,H*0.945,W*0.030,-0.5,'#f2c9b8');
+  drawMiniShell(W*0.86,H*0.925,W*0.024,0.7,'#e8d8f0');
+  drawMiniShell(W*0.74,H*0.968,W*0.020,-1.1,'#f7e3b8');
+  drawStarfish(W*0.90,H*0.968,W*0.034,0.4);
+  drawStarfish(W*0.07,H*0.905,W*0.026,-0.3);
+}
+function drawMiniShell(x,y,r,rot,color){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+  ctx.beginPath();ctx.moveTo(0,r);
+  for(var i=0;i<=10;i++){
+    var a=Math.PI+(i/10)*Math.PI;
+    var rr=r*(1+0.13*Math.sin(i*2.6));
+    ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*0.92+r*0.4);
+  }
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();
+  ctx.strokeStyle='rgba(150,100,80,0.5)';ctx.lineWidth=1;ctx.stroke();
+  for(i=0;i<=6;i++){
+    var a2=Math.PI+(i/6)*Math.PI;
+    ctx.beginPath();ctx.moveTo(0,r*0.85);
+    ctx.lineTo(Math.cos(a2)*r*0.95,Math.sin(a2)*r*0.85+r*0.4);
+    ctx.strokeStyle='rgba(160,105,85,0.45)';ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawStarfish(x,y,r,rot){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+  var g=ctx.createRadialGradient(-r*0.2,-r*0.2,r*0.1,0,0,r*1.2);
+  g.addColorStop(0,'#ffb37a');g.addColorStop(1,'#e2703a');
+  ctx.beginPath();
+  for(var i=0;i<10;i++){
+    var a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.46:r;
+    var px=Math.cos(a)*rr,py=Math.sin(a)*rr;
+    if(i===0)ctx.moveTo(px,py);
+    else{
+      var pa=-Math.PI/2+(i-0.5)*Math.PI/5;
+      ctx.quadraticCurveTo(Math.cos(pa)*r*0.62,Math.sin(pa)*r*0.62,px,py);
+    }
+  }
+  ctx.closePath();ctx.fillStyle=g;ctx.fill();
+  ctx.fillStyle='rgba(255,235,200,0.85)';
+  for(i=0;i<5;i++){
+    var a2=-Math.PI/2+i*Math.PI*2/5;
+    for(var j=1;j<=3;j++){
+      ctx.beginPath();ctx.arc(Math.cos(a2)*r*0.26*j,Math.sin(a2)*r*0.26*j,r*0.07,0,6.283);ctx.fill();
+    }
+  }
+  ctx.beginPath();ctx.arc(0,0,r*0.11,0,6.283);ctx.fill();
+  ctx.restore();
+}
+function drawFlora(t,front){
+  /* 海草 */
+  var blades=front
+    ?[{x:0.015,h:0.30,w:0.020,c:'#1d7a5c',ph:0.4},{x:0.985,h:0.34,w:0.022,c:'#176b52',ph:2.2},{x:0.055,h:0.20,w:0.015,c:'#2a9a70',ph:4.1},{x:0.945,h:0.22,w:0.016,c:'#2a9a70',ph:1.3}]
+    :[{x:0.09,h:0.24,w:0.018,c:'#145c46',ph:1.1},{x:0.16,h:0.17,w:0.014,c:'#1d7a5c',ph:3.0},{x:0.91,h:0.26,w:0.019,c:'#145c46',ph:5.0},{x:0.84,h:0.16,w:0.014,c:'#1d7a5c',ph:0.2}];
+  blades.forEach(function(b){
+    var bx=b.x*W,by=H*0.93,bh=b.h*H,bw=b.w*W;
+    var sway=Math.sin(t*0.0011+b.ph)*W*0.022;
+    var g=ctx.createLinearGradient(0,by,0,by-bh);
+    g.addColorStop(0,'rgba(10,60,44,0.95)');g.addColorStop(1,b.c);
+    ctx.beginPath();
+    ctx.moveTo(bx-bw,by);
+    ctx.quadraticCurveTo(bx-bw*0.4+sway*0.4,by-bh*0.55,bx+sway,by-bh);
+    ctx.quadraticCurveTo(bx+bw*0.4+sway*0.4,by-bh*0.55,bx+bw,by);
+    ctx.closePath();ctx.fillStyle=g;
+    ctx.globalAlpha=front?0.92:0.85;ctx.fill();ctx.globalAlpha=1;
+    ctx.beginPath();ctx.moveTo(bx,by);
+    ctx.quadraticCurveTo(bx+sway*0.4,by-bh*0.55,bx+sway,by-bh);
+    ctx.strokeStyle='rgba(190,255,220,0.28)';ctx.lineWidth=1.4;ctx.stroke();
+  });
+  if(front)return;
+  /* 珊瑚 */
+  drawCoral(W*0.115,H*0.905,H*0.085,'#ff8f7a','#e25f4a',t,1);
+  drawCoral(W*0.885,H*0.90,H*0.10,'#ffb37a','#e8843a',t,-1);
+  drawCoral(W*0.20,H*0.925,H*0.05,'#f2a0c0','#d96a96',t,1);
+}
+function drawCoral(x,y,h,c1,c2,t,dir){
+  ctx.save();ctx.lineCap='round';
+  function branch(bx,by,ang,len,w,depth){
+    var ex=bx+Math.cos(ang)*len,ey=by+Math.sin(ang)*len;
+    var sway=Math.sin(t*0.001+bx*0.05)*1.6;
+    ctx.beginPath();ctx.moveTo(bx,by);
+    ctx.quadraticCurveTo((bx+ex)/2+sway,(by+ey)/2,ex,ey);
+    ctx.strokeStyle=depth>1?c2:c1;ctx.lineWidth=w;ctx.stroke();
+    ctx.beginPath();ctx.arc(ex,ey,w*0.62,0,6.283);ctx.fillStyle=c1;ctx.fill();
+    ctx.beginPath();ctx.arc(ex-w*0.18,ey-w*0.2,w*0.2,0,6.283);
+    ctx.fillStyle='rgba(255,255,255,0.75)';ctx.fill();
+    if(depth<=0)return;
+    branch(ex,ey,ang-0.42*dir,len*0.72,w*0.7,depth-1);
+    branch(ex,ey,ang+0.30*dir,len*0.78,w*0.74,depth-1);
+    if(depth===2)branch(ex,ey,ang-0.05,len*0.66,w*0.62,depth-1);
+  }
+  branch(x,y,-Math.PI/2,h*0.42,h*0.13,3);
+  ctx.restore();
+}
+function drawBubbles(t,dt,front){
+  bubbles.forEach(function(b){
+    if(b.front!==front)return;
+    b.y-=b.sp*dt/1000;
+    if(b.y<-0.03){b.y=1.02;b.x=Math.random()}
+    var px=(b.x+Math.sin(t*0.0022+b.ph)*0.008)*W,py=b.y*H,r=b.r*(W/540)*(front?1.25:1);
+    var g=ctx.createRadialGradient(px-r*0.35,py-r*0.4,r*0.1,px,py,r);
+    g.addColorStop(0,'rgba(255,255,255,0.55)');
+    g.addColorStop(0.45,'rgba(190,240,245,0.10)');
+    g.addColorStop(0.85,'rgba(190,240,245,0.06)');
+    g.addColorStop(1,'rgba(230,255,255,0.5)');
+    ctx.beginPath();ctx.arc(px,py,r,0,6.283);ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='rgba(235,255,255,0.55)';ctx.lineWidth=1;ctx.stroke();
+    ctx.beginPath();ctx.arc(px-r*0.36,py-r*0.42,r*0.20,0,6.283);
+    ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fill();
+  });
+}
+
+/* ================= 珍珠与内里 ================= */
+function drawRays(x,y,t,strength){
+  if(strength<=0.01)return;
+  ctx.save();ctx.globalCompositeOperation='screen';
+  ctx.translate(x,y);ctx.rotate(t*0.00022);
+  var n=curType.stars>=5?18:12;
+  for(var i=0;i<n;i++){
+    var a=i/n*Math.PI*2,len=R*(1.15+0.35*Math.sin(t*0.002+i*2.3));
+    var wdt=0.055+0.03*Math.sin(i*3.7);
+    var g=ctx.createLinearGradient(0,0,Math.cos(a)*len,Math.sin(a)*len);
+    g.addColorStop(0,curType.glow+(0.42*strength)+')');
+    g.addColorStop(1,curType.glow+'0)');
+    ctx.beginPath();ctx.moveTo(0,0);
+    ctx.lineTo(Math.cos(a-wdt)*len,Math.sin(a-wdt)*len);
+    ctx.lineTo(Math.cos(a+wdt)*len,Math.sin(a+wdt)*len);
+    ctx.closePath();ctx.fillStyle=g;ctx.fill();
+  }
+  var halo=ctx.createRadialGradient(0,0,0,0,0,R*0.95);
+  halo.addColorStop(0,curType.glow+(0.5*strength)+')');
+  halo.addColorStop(1,curType.glow+'0)');
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,R*0.95,0,6.283);ctx.fill();
+  ctx.restore();
+}
+function drawPearl(x,y,r,t){
+  /* 投影 */
+  ctx.beginPath();ctx.ellipse(x,y+r*0.92,r*0.85,r*0.24,0,0,6.283);
+  ctx.fillStyle='rgba(90,40,50,0.30)';ctx.fill();
+  ctx.save();
+  ctx.shadowColor=curType.color;ctx.shadowBlur=r*0.9;
+  var g;
+  if(curType.id==='rainbow'&&ctx.createConicGradient){
+    g=ctx.createConicGradient(t*0.0006,x,y);
+    g.addColorStop(0,'#ffb9cd');g.addColorStop(0.18,'#ffe9a8');
+    g.addColorStop(0.36,'#a8f0c8');g.addColorStop(0.54,'#a8d8ff');
+    g.addColorStop(0.72,'#d8b2ff');g.addColorStop(0.88,'#ffd0e8');g.addColorStop(1,'#ffb9cd');
+  }else{
+    g=ctx.createRadialGradient(x-r*0.38,y-r*0.42,r*0.08,x,y,r*1.12);
+    var pal={
+      white:['#ffffff','#fdf6e9','#e8dcc2','#b8a37e'],
+      pink:['#fff5f8','#ffd3e0','#f59fba','#c25f83'],
+      purple:['#faf4ff','#dcc6ff','#a67fe0','#5f3d9e'],
+      black:['#cfdce8','#6a7887','#2c3540','#0c1015'],
+      gold:['#fffbe0','#ffe98a','#f2b93a','#a86e08'],
+      rainbow:['#ffffff','#c8f5e8','#a8d8ff','#c8a8f0']
+    }[curType.id]||['#fff','#eee','#ccc','#999'];
+    g.addColorStop(0,pal[0]);g.addColorStop(0.38,pal[1]);
+    g.addColorStop(0.75,pal[2]);g.addColorStop(1,pal[3]);
+  }
+  ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fillStyle=g;ctx.fill();
+  ctx.restore();
+  /* 虹彩反射带 */
+  ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.clip();
+  ctx.globalCompositeOperation='screen';
+  var rg=ctx.createRadialGradient(x+r*0.55,y+r*0.6,0,x+r*0.55,y+r*0.6,r*1.1);
+  rg.addColorStop(0,curType.id==='black'?'rgba(120,220,210,0.55)':'rgba(255,190,220,0.4)');
+  rg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=rg;ctx.fillRect(x-r,y-r,r*2,r*2);
+  var rg2=ctx.createRadialGradient(x-r*0.6,y+r*0.45,0,x-r*0.6,y+r*0.45,r*0.95);
+  rg2.addColorStop(0,'rgba(140,230,225,0.38)');rg2.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=rg2;ctx.fillRect(x-r,y-r,r*2,r*2);
+  ctx.restore();
+  /* 主高光 + 小光点 */
+  ctx.save();ctx.translate(x-r*0.38,y-r*0.44);ctx.rotate(-0.6);
+  var hg=ctx.createRadialGradient(0,0,0,0,0,r*0.42);
+  hg.addColorStop(0,'rgba(255,255,255,0.98)');
+  hg.addColorStop(0.5,'rgba(255,255,255,0.35)');
+  hg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=hg;ctx.beginPath();ctx.ellipse(0,0,r*0.42,r*0.24,0,0,6.283);ctx.fill();
+  ctx.restore();
+  ctx.beginPath();ctx.arc(x+r*0.34,y+r*0.42,r*0.07,0,6.283);
+  ctx.fillStyle='rgba(255,255,255,0.55)';ctx.fill();
+  /* 轮廓 */
+  ctx.beginPath();ctx.arc(x,y,r,0,6.283);
+  ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=1.2;ctx.stroke();
+}
+function drawCrab(x,y,r,t){
+  var bob=Math.sin(t*0.004)*r*0.06;
+  ctx.save();ctx.translate(x,y+bob);
+  /* 腿 */
+  ctx.strokeStyle='#c4502e';ctx.lineCap='round';
+  for(var s=-1;s<=1;s+=2)for(var i=0;i<3;i++){
+    ctx.beginPath();ctx.moveTo(s*r*0.55,r*0.25);
+    ctx.quadraticCurveTo(s*r*1.05,r*(0.1+i*0.22),s*r*1.25,r*(0.42+i*0.24));
+    ctx.lineWidth=r*0.13;ctx.stroke();
+  }
+  /* 钳子 */
+  for(s=-1;s<=1;s+=2){
+    var wave=Math.sin(t*0.006+s)*0.16;
+    ctx.save();ctx.translate(s*r*0.78,-r*0.28);ctx.rotate(s*(0.5+wave));
+    var cg=ctx.createRadialGradient(-r*0.1,-r*0.15,r*0.05,0,0,r*0.55);
+    cg.addColorStop(0,'#ff9a6a');cg.addColorStop(1,'#d6542e');
+    ctx.beginPath();ctx.ellipse(0,0,r*0.34,r*0.46,s*0.4,0,6.283);ctx.fillStyle=cg;ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,-r*0.42);ctx.lineTo(s*r*0.30,-r*0.72);ctx.lineTo(s*r*0.05,-r*0.30);
+    ctx.closePath();ctx.fillStyle='#e86a3e';ctx.fill();
+    ctx.restore();
+  }
+  /* 身体 */
+  var bg=ctx.createRadialGradient(-r*0.25,-r*0.3,r*0.1,0,0,r*1.05);
+  bg.addColorStop(0,'#ffa878');bg.addColorStop(0.6,'#f0763e');bg.addColorStop(1,'#c4502e');
+  ctx.beginPath();ctx.ellipse(0,0,r*0.82,r*0.60,0,0,6.283);ctx.fillStyle=bg;ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,r*0.08,r*0.55,r*0.38,0,0,6.283);
+  ctx.strokeStyle='rgba(160,60,30,0.45)';ctx.lineWidth=r*0.06;ctx.stroke();
+  /* 眼睛 */
+  for(s=-1;s<=1;s+=2){
+    ctx.beginPath();ctx.moveTo(s*r*0.26,-r*0.5);ctx.lineTo(s*r*0.32,-r*0.82);
+    ctx.strokeStyle='#c4502e';ctx.lineWidth=r*0.11;ctx.stroke();
+    ctx.beginPath();ctx.arc(s*r*0.33,-r*0.88,r*0.17,0,6.283);ctx.fillStyle='#fff';ctx.fill();
+    ctx.beginPath();ctx.arc(s*r*0.33,-r*0.90,r*0.095,0,6.283);ctx.fillStyle='#26221e';ctx.fill();
+    ctx.beginPath();ctx.arc(s*r*0.29,-r*0.96,r*0.035,0,6.283);ctx.fillStyle='#fff';ctx.fill();
+    /* 腮红 */
+    ctx.beginPath();ctx.ellipse(s*r*0.5,-r*0.05,r*0.16,r*0.09,0,0,6.283);
+    ctx.fillStyle='rgba(255,120,110,0.55)';ctx.fill();
+  }
+  ctx.beginPath();ctx.arc(0,-r*0.12,r*0.16,0.25,Math.PI-0.25);
+  ctx.strokeStyle='#8a3418';ctx.lineWidth=r*0.07;ctx.stroke();
+  ctx.restore();
+}
+function drawInterior(cx,cy,r,t,openP){
+  /* 下壳内侧 */
+  drawValve(cx,cy+r*0.10,r*0.985,'inner');
+  /* 软体裙边（外套膜） */
+  var mx=cx,my=cy+r*0.02,mr=r*0.66;
+  ctx.beginPath();
+  var N=72;
+  for(var i=0;i<=N;i++){
+    var a=i/N*Math.PI*2;
+    var rr=mr*(1+0.055*Math.sin(a*14+t*0.002));
+    var px=mx+Math.cos(a)*rr*1.02,py=my+Math.sin(a)*rr*0.80;
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.closePath();
+  var mg=ctx.createRadialGradient(mx,my-mr*0.3,mr*0.1,mx,my,mr*1.15);
+  mg.addColorStop(0,'#ffd9c4');mg.addColorStop(0.55,'#f2a98e');mg.addColorStop(1,'#c96f5e');
+  ctx.fillStyle=mg;ctx.fill();
+  ctx.strokeStyle='rgba(255,230,205,0.75)';ctx.lineWidth=2;ctx.stroke();
+  /* 裙边褶皱 */
+  for(i=0;i<28;i++){
+    var a2=i/28*Math.PI*2;
+    ctx.beginPath();
+    ctx.moveTo(mx+Math.cos(a2)*mr*0.42,my+Math.sin(a2)*mr*0.34);
+    ctx.lineTo(mx+Math.cos(a2)*mr*0.97,my+Math.sin(a2)*mr*0.77);
+    ctx.strokeStyle='rgba(180,95,75,0.30)';ctx.lineWidth=1.6;ctx.stroke();
+  }
+  /* 中心凹窝 */
+  ctx.beginPath();ctx.ellipse(mx,my+mr*0.08,mr*0.52,mr*0.38,0,0,6.283);
+  var cg2=ctx.createRadialGradient(mx,my,mr*0.05,mx,my+mr*0.08,mr*0.55);
+  cg2.addColorStop(0,'rgba(150,70,60,0.55)');cg2.addColorStop(1,'rgba(150,70,60,0)');
+  ctx.fillStyle=cg2;ctx.fill();
+
+  var px2=cx,py2=cy-r*0.06;
+  drawRays(px2,py2-r*0.06,t,openP*(curType.id==='empty'?0.35:1));
+  if(curType.id==='empty'){
+    /* 沙堆 + 小螃蟹 */
+    ctx.beginPath();ctx.ellipse(px2,py2+r*0.24,r*0.34,r*0.15,0,0,6.283);
+    var sg=ctx.createLinearGradient(0,py2,0,py2+r*0.4);
+    sg.addColorStop(0,'#eed9a8');sg.addColorStop(1,'#b08d55');
+    ctx.fillStyle=sg;ctx.fill();
+    drawCrab(px2,py2-r*0.02,r*0.30,t);
+  }else{
+    var pr=r*0.30*pearlScale*(0.6+0.4*easeOutBack(clamp(openP,0,1)));
+    var bobY=Math.sin(t*0.0022)*r*0.012;
+    drawPearl(px2,py2-r*0.04+bobY,pr,t);
+  }
+}
+
+/* ================= 粒子 ================= */
+function burst(x,y,n,power,colors){
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2,sp=(0.25+Math.random()*0.95)*power;
+    chips.push({
+      x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-power*0.55,
+      s:R*(0.012+Math.random()*0.028),rot:Math.random()*6.28,vr:(Math.random()-0.5)*0.5,
+      life:1,decay:0.020+Math.random()*0.016,
+      color:colors[Math.floor(Math.random()*colors.length)]
+    });
+  }
+}
+function puff(x,y,n){
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2,sp=R*(0.002+Math.random()*0.008);
+    dusts.push({x:x+(Math.random()-0.5)*R*0.1,y:y+(Math.random()-0.5)*R*0.1,
+      vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-R*0.004,
+      r:R*(0.02+Math.random()*0.05),life:1,decay:0.016+Math.random()*0.02});
+  }
+}
+var CHIP_COLORS=['#e9d3a8','#c9a877','#a87f56','#f6ead0','#8a6547','#f2c9d8'];
+function drawParticles(dt){
+  var step=dt/16.7;
+  chips=chips.filter(function(p){return p.life>0});
+  chips.forEach(function(p){
+    p.vy+=R*0.0016*step;p.x+=p.vx*step;p.y+=p.vy*step;
+    p.rot+=p.vr*step;p.life-=p.decay*step;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.globalAlpha=clamp(p.life,0,1);
+    ctx.beginPath();
+    ctx.moveTo(-p.s,p.s*0.6);ctx.lineTo(0,-p.s);ctx.lineTo(p.s,p.s*0.5);ctx.lineTo(p.s*0.2,p.s*0.9);
+    ctx.closePath();ctx.fillStyle=p.color;ctx.fill();
+    ctx.strokeStyle='rgba(90,60,35,0.5)';ctx.lineWidth=0.8;ctx.stroke();
+    ctx.restore();
+  });
+  dusts=dusts.filter(function(p){return p.life>0});
+  dusts.forEach(function(p){
+    p.x+=p.vx*step;p.y+=p.vy*step;p.r+=R*0.0018*step;p.life-=p.decay*step;
+    var g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+    g.addColorStop(0,'rgba(240,230,205,'+(0.34*p.life)+')');
+    g.addColorStop(1,'rgba(240,230,205,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();
+  });
+  rings=rings.filter(function(p){return p.life>0});
+  rings.forEach(function(p){
+    p.r+=R*0.016*step;p.life-=0.045*step;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);
+    ctx.strokeStyle='rgba(255,246,215,'+(0.65*p.life)+')';
+    ctx.lineWidth=2.5*p.life+0.5;ctx.stroke();
+  });
+  sparkles=sparkles.filter(function(p){return p.life>0});
+  sparkles.forEach(function(p){
+    p.y-=R*0.0022*step;p.x+=Math.sin(p.ph)*R*0.0012*step;
+    p.life-=0.012*step;p.ph+=0.12*step;
+    var s=p.s*(0.6+0.4*Math.sin(p.ph*3))*clamp(p.life,0,1);
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ph*0.4);
+    ctx.globalCompositeOperation='screen';
+    var g=ctx.createRadialGradient(0,0,0,0,0,s*2.2);
+    g.addColorStop(0,'rgba(255,252,230,0.95)');g.addColorStop(1,curType.glow+'0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,s*2.2,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(0,-s*1.7);ctx.quadraticCurveTo(s*0.22,-s*0.22,s*1.7,0);
+    ctx.quadraticCurveTo(s*0.22,s*0.22,0,s*1.7);
+    ctx.quadraticCurveTo(-s*0.22,s*0.22,-s*1.7,0);
+    ctx.quadraticCurveTo(-s*0.22,-s*0.22,0,-s*1.7);
+    ctx.fill();ctx.restore();
+  });
+  floats=floats.filter(function(p){return p.life>0});
+  floats.forEach(function(p){
+    p.y-=R*0.004*step;p.life-=0.016*step;
+    ctx.save();ctx.globalAlpha=clamp(p.life*1.4,0,1);
+    ctx.font='900 '+p.size+'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign='center';
+    ctx.shadowColor='rgba(0,40,50,0.8)';ctx.shadowBlur=8;
+    ctx.fillStyle=p.color;ctx.fillText(p.text,p.x,p.y);
+    ctx.restore();
+  });
+}
+function spawnSparkles(n){
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2,d=R*(0.15+Math.random()*0.55);
+    sparkles.push({x:CX+Math.cos(a)*d,y:CY+R*0.02+Math.sin(a)*d*0.8,
+      s:R*(0.014+Math.random()*0.026),life:0.7+Math.random()*0.6,ph:Math.random()*6.28});
+  }
+}
+
+/* ================= 主绘制 ================= */
+var lastT=0;
+function frame(t){
+  requestAnimationFrame(frame);
+  var dt=Math.min(50,t-(lastT||t));lastT=t;
+  CX=W/2;CY=H*0.525;R=W*0.365;
+
+  drawBackground(t);
+  drawSand(t);
+  drawFlora(t,false);
+  drawBubbles(t,dt,false);
+
+  /* 入场 / 抖动 / 脉冲 */
+  if(enterT<1)enterT=Math.min(1,enterT+dt/520);
+  var enterS=0.55+0.45*easeOutBack(enterT);
+  shake*=Math.pow(0.86,dt/16.7);pulse*=Math.pow(0.88,dt/16.7);
+  var shX=(Math.random()-0.5)*shake,shY=(Math.random()-0.5)*shake;
+  var breathe=1+Math.sin(t*0.0016)*0.006;
+  var squash=1-0.035*pulse;
+
+  /* 沙面投影 */
+  ctx.beginPath();ctx.ellipse(CX,CY+R*1.13,R*0.92,R*0.16,0,0,6.283);
+  var shg=ctx.createRadialGradient(CX,CY+R*1.13,0,CX,CY+R*1.13,R*0.92);
+  shg.addColorStop(0,'rgba(40,30,15,0.42)');shg.addColorStop(1,'rgba(40,30,15,0)');
+  ctx.fillStyle=shg;ctx.fill();
+
+  /* 呼吸光圈提示（未开时） */
+  if(phase==='closed'){
+    var pr2=R*(1.06+0.035*Math.sin(t*0.0032));
+    ctx.beginPath();ctx.ellipse(CX,CY,pr2*0.98,pr2*1.06,0,0,6.283);
+    ctx.strokeStyle='rgba(255,240,200,'+(0.30+0.20*Math.sin(t*0.0032))+')';
+    ctx.lineWidth=2;ctx.setLineDash([3,9]);ctx.lineDashOffset=-t*0.02;ctx.stroke();
+    ctx.setLineDash([]);
+    /* 裂纹透光晕 */
+    var leak=clamp((progress()-0.5)/0.5,0,1);
+    if(leak>0){
+      ctx.save();ctx.globalCompositeOperation='screen';
+      var lg=ctx.createRadialGradient(CX,CY,0,CX,CY,R*1.25);
+      lg.addColorStop(0,curType.glow+(0.34*leak*(0.8+0.2*Math.sin(t*0.006)))+')');
+      lg.addColorStop(1,curType.glow+'0)');
+      ctx.fillStyle=lg;ctx.beginPath();ctx.arc(CX,CY,R*1.25,0,6.283);ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  ctx.save();
+  ctx.translate(CX+shX,CY+shY);
+  ctx.rotate(Math.sin(t*0.02)*0.004*shake+ (phase==='closed'?Math.sin(t*0.0011)*0.008:0));
+  ctx.scale(enterS*breathe,enterS*breathe*squash);
+  ctx.translate(-CX,-CY);
+
+  if(phase==='closed'){
+    drawValve(CX,CY,R,'outer');
+    drawCracks();
+  }else{
+    /* 开壳进度 */
+    if(phase==='opening'){
+      openT=clamp((t-openStart)/950,0,1);
+      if(openT>=1)phase='open';
+    }
+    var op=easeOutCubic(openT);
+    /* 下壳 + 珍珠 */
+    ctx.save();
+    ctx.translate(0,R*0.14*op);
+    drawInterior(CX,CY,R,t,op);
+    ctx.restore();
+    /* 上壳翻开：先压扁（外侧）后展开（内侧） */
+    var lift=op;
+    var topY=CY-R*1.18*lift;
+    var flip=Math.cos(lift*Math.PI);           /* 1 -> -1 */
+    var sy=Math.max(0.10,Math.abs(flip));
+    ctx.save();
+    ctx.translate(CX,topY+R*0.26*lift);
+    ctx.rotate(-0.12*lift);
+    ctx.scale(1-0.12*lift,sy*(1-0.28*lift));
+    ctx.translate(-CX,-CY);
+    drawValve(CX,CY,R,flip>0?'outer':'inner');
+    if(flip>0)drawCracks();
+    ctx.restore();
+    if(phase==='open'&&Math.random()<0.30)spawnSparkles(1);
+  }
+  ctx.restore();
+
+  drawParticles(dt);
+  drawFlora(t,true);
+  drawBubbles(t,dt,true);
+
+  if(flashA>0.003){
+    document.getElementById('flash').style.opacity=flashA;
+    flashA*=Math.pow(0.90,dt/16.7);
+  }else document.getElementById('flash').style.opacity=0;
+}
+
+/* ================= 交互 ================= */
+function tap(x,y){
+  audioInit();
+  if(AC&&AC.state==='suspended')AC.resume();
+  if(phase==='open'){if(resultShown)newShell(false);return}
+  if(phase!=='closed')return;
+  var now=performance.now();
+  combo=(now-lastTap<480)?combo+1:1;lastTap=now;
+  /* 裂纹落点约束在壳面内 */
+  var dx=(x-CX)/(R*0.88),dy=(y-CY)/(R*0.98),d=Math.sqrt(dx*dx+dy*dy);
+  if(d>0.92){x=CX+dx/d*R*0.88*0.92;y=CY+dy/d*R*0.98*0.92}
+  hp--;shake=R*(0.035+progress()*0.05);pulse=1;
+  genCrack(x,y,false);
+  burst(x,y,10+Math.floor(progress()*14),R*0.020,CHIP_COLORS);
+  puff(x,y,5);
+  rings.push({x:x,y:y,r:R*0.05,life:1});
+  crackSound(false);
+  if(progress()>0.55&&Math.random()<0.6)creakSound();
+  if(Math.random()<0.35)bubblePop();
+  if(navigator.vibrate)navigator.vibrate(12+progress()*22);
+  if(combo>=3&&combo%2===1){
+    floats.push({x:CX,y:CY-R*1.28,text:'连击 x'+combo,size:Math.round(W*0.045),color:'#ffe9a8',life:1});
+  }
+  updateMeter();
+  if(hp<=0)openShell(x,y);
+}
+function openShell(x,y){
+  phase='opening';openStart=performance.now();openT=0;
+  genCrack(CX,CY-R*0.15,true);genCrack(x,y,true);
+  burst(CX,CY,70,R*0.034,CHIP_COLORS.concat([curType.color,'#fff6dd']));
+  puff(CX,CY,16);
+  rings.push({x:CX,y:CY,r:R*0.1,life:1.4});
+  shake=R*0.09;pulse=1;flashA=curType.stars>=5?0.95:0.65;
+  crackSound(true);
+  if(navigator.vibrate)navigator.vibrate([40,60,90]);
+  var hintEl=document.getElementById('hint');hintEl.style.animation='none';hintEl.style.opacity=0;
+  document.getElementById('meter').style.opacity=0;
+  var myRound=round;
+  setTimeout(function(){
+    if(myRound!==round)return;
+    revealSound(curType.stars);
+    spawnSparkles(curType.stars>=5?42:24);
+    burst(CX,CY-R*0.05,14,R*0.022,[curType.color,'#ffffff','#ffe9a8']);
+  },420);
+  setTimeout(function(){
+    if(myRound!==round)return;
+    var isNew=!(save.counts[curType.id]>0);
+    save.open++;save.score+=curType.score;
+    save.counts[curType.id]=(save.counts[curType.id]||0)+1;
+    persist();updateStats();renderBook();
+    document.getElementById('rRare').textContent=
+      (curType.stars?'★★★★★★'.slice(0,curType.stars)+' ':'')+curType.rare;
+    document.getElementById('rRare').style.color=RARE_COLOR[curType.stars];
+    document.getElementById('rName').textContent=curType.name;
+    document.getElementById('rDesc').textContent=curType.desc;
+    document.getElementById('rSize').textContent=curType.id==='empty'?'—':pearlMM.toFixed(1)+'mm';
+    document.getElementById('rScore').textContent='+'+curType.score;
+    document.getElementById('newTag').style.display=isNew?'block':'none';
+    document.getElementById('result').classList.add('show');resultShown=true;
+  },980);
+}
+stage.addEventListener('pointerdown',function(e){
+  if(e.target.closest('button')||e.target.closest('.drawer')||e.target.closest('.result'))return;
+  var r=stage.getBoundingClientRect();
+  tap(e.clientX-r.left,e.clientY-r.top);
+});
+stage.addEventListener('keydown',function(e){
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();tap(CX+(Math.random()-0.5)*R,CY+(Math.random()-0.5)*R)}
+});
+
+/* ================= 图鉴 ================= */
+function renderBook(){
+  var grid=document.getElementById('grid');grid.innerHTML='';
+  TYPES.forEach(function(tp){
+    var n=save.counts[tp.id]||0;
+    var cell=document.createElement('div');
+    cell.className='cell'+(n?'':' locked');
+    cell.innerHTML='<div class="orb" style="background:'+tp.orb+'"></div>'+
+      '<div class="cn">'+(n?tp.name:'？？？')+'</div>'+
+      '<div class="cr" style="color:'+RARE_COLOR[tp.stars]+'">'+tp.rare+'</div>'+
+      '<div class="cc">'+(n?'已开出 × '+n:'尚未开出')+'</div>';
+    grid.appendChild(cell);
+  });
+  var got=TYPES.filter(function(t){return (save.counts[t.id]||0)>0}).length;
+  document.getElementById('drawerSub').textContent=
+    got>=7?'图鉴集齐！你就是深海欧皇':('已收集 '+got+' / 7 · 集齐开出传说彩虹珠');
+}
+var drawer=document.getElementById('drawer');
+document.getElementById('btnBook').addEventListener('click',function(e){
+  e.stopPropagation();audioInit();renderBook();drawer.classList.add('open');bubblePop();
+});
+document.getElementById('btnClose').addEventListener('click',function(e){
+  e.stopPropagation();drawer.classList.remove('open');
+});
+document.getElementById('btnAgain').addEventListener('click',function(e){
+  e.stopPropagation();audioInit();bubblePop();newShell(false);
+});
+var btnSound=document.getElementById('btnSound');
+function syncSound(){btnSound.textContent=save.sound?'音效：开':'音效：关'}
+btnSound.addEventListener('click',function(e){
+  e.stopPropagation();audioInit();
+  save.sound=!save.sound;persist();syncSound();
+  if(master)master.gain.value=save.sound?0.9:0;
+  if(save.sound)bubblePop();
+});
+
+/* ================= 启动 ================= */
+resize();syncSound();renderBook();newShell(true);
+requestAnimationFrame(frame);
+
+/* 自测钩子：?clicks=7 预裂 / ?open=gold 直接开壳（仅截图验证用） */
+var q=new URLSearchParams(location.search);
+if(q.has('clicks')||q.has('open')){
+  var forced=TYPES.filter(function(t){return t.id===q.get('open')})[0];
+  if(forced)curType=forced;
+  var n=parseInt(q.get('clicks')||'0',10);
+  setTimeout(function(){
+    for(var i=0;i<n&&hp>1;i++){
+      hp--;genCrack(CX+(Math.random()-0.5)*R*1.1,CY+(Math.random()-0.5)*R*1.2,false);
+    }
+    updateMeter();
+    if(q.has('open')){hp=0;openShell(CX,CY)}
+  },60);
+}
+})();
+</script>
+</body>
+</html>
