@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>偏旁寻亲 · 汉字偏旁部首识别挑战</title>
+<meta name="description" content="每轮给出一个偏旁，在九宫格里找出所有含它的汉字。限时计分、连对加成、错选扣分，10轮结算评级，附偏旁小知识。">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --ink:#2b2620; --ink-soft:#5a5044; --paper:#f6efe0; --paper2:#efe3cb;
+    --red:#b03a2e; --red-dark:#8e2b21; --gold:#b8862f; --green:#3d7a4a;
+    --card:#fffaf0; --line:#d8c9a8;
+  }
+  html,body{height:100%}
+  body{
+    font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;
+    color:var(--ink);
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -8%, rgba(184,134,47,.20), transparent 60%),
+      radial-gradient(ellipse 70% 45% at 88% 108%, rgba(176,58,46,.10), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 6% 96%, rgba(61,90,80,.12), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(120,100,60,.028) 0 1px, transparent 1px 5px),
+      repeating-linear-gradient(90deg, rgba(120,100,60,.022) 0 1px, transparent 1px 7px),
+      linear-gradient(165deg,#f9f3e4 0%,var(--paper) 45%,var(--paper2) 100%);
+    min-height:100dvh;
+    display:flex;justify-content:center;
+    padding:14px 14px calc(18px + env(safe-area-inset-bottom));
+  }
+  .wrap{width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px}
+
+  /* ---------- 头部 ---------- */
+  header{text-align:center;position:relative;padding-top:4px}
+  .seal{
+    position:absolute;right:2px;top:2px;width:44px;height:44px;
+    background:var(--red);color:#fdf6e9;border-radius:7px;
+    font-size:13px;line-height:1.15;letter-spacing:2px;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    transform:rotate(4deg);box-shadow:0 2px 8px rgba(142,43,33,.35);
+    padding:4px 2px 4px 4px;
+  }
+  h1{
+    font-size:clamp(38px,11vw,54px);letter-spacing:.14em;font-weight:900;
+    text-shadow:0 1px 0 rgba(255,255,255,.7),0 3px 10px rgba(90,70,40,.18);
+  }
+  h1 .dot{color:var(--red)}
+  .subtitle{margin-top:4px;color:var(--ink-soft);font-size:14px;letter-spacing:.28em}
+  .rule{height:2px;margin:12px auto 0;max-width:340px;
+    background:linear-gradient(90deg,transparent,var(--gold) 22%,var(--red) 50%,var(--gold) 78%,transparent);
+    border-radius:2px;opacity:.75}
+
+  /* ---------- 状态栏 ---------- */
+  .hud{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  }
+  .hud .cell{
+    background:rgba(255,250,240,.72);border:1px solid var(--line);border-radius:12px;
+    padding:7px 2px 6px;text-align:center;box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(110,88,50,.08);
+  }
+  .hud .k{font-size:11px;color:var(--ink-soft);letter-spacing:.3em;text-indent:.3em}
+  .hud .v{font-size:20px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}
+  .hud .v.hot{color:var(--red)}
+  .timerbar{height:8px;border-radius:99px;background:rgba(120,100,60,.16);overflow:hidden;border:1px solid rgba(184,134,47,.35)}
+  .timerbar i{display:block;height:100%;width:100%;border-radius:99px;
+    background:linear-gradient(90deg,var(--gold),#d9a84e);transition:width .12s linear}
+  .timerbar i.low{background:linear-gradient(90deg,var(--red-dark),var(--red))}
+
+  /* ---------- 目标偏旁 ---------- */
+  .target{
+    background:linear-gradient(180deg,rgba(255,252,244,.92),rgba(250,241,222,.92));
+    border:1px solid var(--line);border-radius:18px;
+    box-shadow:inset 0 0 0 4px rgba(255,255,255,.45),inset 0 0 0 5px rgba(216,201,168,.55),0 8px 22px rgba(110,88,50,.13);
+    padding:14px 16px 12px;text-align:center;position:relative;overflow:hidden;
+  }
+  .target::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background:radial-gradient(circle at 12% 18%,rgba(184,134,47,.12),transparent 42%),
+               radial-gradient(circle at 90% 88%,rgba(176,58,46,.08),transparent 40%);
+  }
+  .target .ask{font-size:14px;color:var(--ink-soft);letter-spacing:.22em;position:relative}
+  .target .ask b{color:var(--red)}
+  .target .big{
+    font-size:clamp(64px,20vw,92px);line-height:1.12;font-weight:900;position:relative;
+    text-shadow:0 2px 0 rgba(255,255,255,.8),0 6px 18px rgba(90,70,40,.20);
+  }
+  .target .meta{font-size:13px;color:var(--ink-soft);position:relative;letter-spacing:.08em}
+  .target .meta b{color:var(--ink)}
+
+  /* ---------- 九宫格 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .tile{
+    appearance:none;border:1.5px solid var(--line);cursor:pointer;
+    background:linear-gradient(180deg,#fffdf6,#faf1dc);
+    border-radius:16px;aspect-ratio:1/1;
+    font-family:inherit;font-size:clamp(40px,13.5vw,58px);font-weight:800;color:var(--ink);
+    box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(110,88,50,.12);
+    position:relative;transition:transform .12s ease,background .15s,border-color .15s,box-shadow .15s;
+    touch-action:manipulation;user-select:none;
+  }
+  .tile:active{transform:scale(.96)}
+  .tile.sel{
+    background:linear-gradient(180deg,#3a332a,#241f19);color:#f7ecd4;border-color:#241f19;
+    box-shadow:0 6px 16px rgba(36,31,25,.35),inset 0 0 0 2px rgba(217,168,78,.55);
+    transform:translateY(-2px);
+  }
+  .tile.sel::after{
+    content:"✓";position:absolute;top:5px;right:9px;font-size:15px;color:#e8c476;font-weight:900;
+  }
+  .tile.right{background:linear-gradient(180deg,#e7f2e4,#cfe6cb);border-color:var(--green);color:#24512f}
+  .tile.right::after{content:"✓";position:absolute;top:5px;right:9px;font-size:15px;color:var(--green);font-weight:900}
+  .tile.missed{background:linear-gradient(180deg,#fdf3d8,#f7e3ac);border-color:var(--gold);color:#6d4d10;
+    animation:pulse 1s ease-in-out 2}
+  .tile.missed::after{content:"漏";position:absolute;top:6px;right:8px;font-size:12px;color:var(--gold);font-weight:900}
+  .tile.wrong{background:linear-gradient(180deg,#f9e2de,#f2c4bc);border-color:var(--red);color:var(--red-dark);
+    animation:shake .35s ease}
+  .tile.wrong::after{content:"✕";position:absolute;top:5px;right:9px;font-size:14px;color:var(--red);font-weight:900}
+  .tile:disabled{cursor:default}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+  /* ---------- 反馈与按钮 ---------- */
+  .feedback{
+    min-height:24px;text-align:center;font-size:15px;line-height:1.55;color:var(--ink-soft);
+  }
+  .feedback b{color:var(--ink)}
+  .feedback .good{color:var(--green);font-weight:800}
+  .feedback .bad{color:var(--red);font-weight:800}
+  .feedback .tip{display:block;margin-top:3px;font-size:13px;color:#7a6a4d}
+  .btn{
+    appearance:none;border:none;cursor:pointer;width:100%;
+    font-family:inherit;font-size:19px;font-weight:900;letter-spacing:.35em;text-indent:.35em;
+    color:#fdf6e9;padding:15px 10px;border-radius:15px;
+    background:linear-gradient(180deg,#c2453a,var(--red) 55%,var(--red-dark));
+    box-shadow:0 8px 20px rgba(142,43,33,.32),inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .12s,opacity .15s;touch-action:manipulation;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.45;box-shadow:none;cursor:default}
+  .btn.ghost{
+    background:rgba(255,250,240,.8);color:var(--ink);border:1.5px solid var(--line);
+    box-shadow:0 3px 10px rgba(110,88,50,.10);font-size:16px;padding:12px 10px;
+  }
+  .hint{text-align:center;font-size:12.5px;color:#8a7a5c;letter-spacing:.06em;line-height:1.7}
+
+  /* ---------- 开局 / 结算 ---------- */
+  .panel{
+    background:linear-gradient(180deg,rgba(255,252,244,.95),rgba(250,241,222,.95));
+    border:1px solid var(--line);border-radius:18px;padding:20px 18px;
+    box-shadow:inset 0 0 0 4px rgba(255,255,255,.45),inset 0 0 0 5px rgba(216,201,168,.55),0 8px 22px rgba(110,88,50,.13);
+  }
+  .panel h2{font-size:21px;letter-spacing:.18em;text-align:center;margin-bottom:12px}
+  .howto{list-style:none;display:flex;flex-direction:column;gap:9px;font-size:15px;line-height:1.6}
+  .howto li{display:flex;gap:10px;align-items:flex-start}
+  .howto .n{
+    flex:0 0 24px;height:24px;border-radius:50%;background:var(--ink);color:#f7ecd4;
+    font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px;
+  }
+  .howto b{color:var(--red-dark)}
+  .demo{display:flex;justify-content:center;gap:8px;margin:16px 0 4px;flex-wrap:wrap}
+  .demo span{
+    width:52px;height:52px;border:1.5px solid var(--line);border-radius:12px;background:#fffdf6;
+    display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;position:relative;
+  }
+  .demo span.on{background:linear-gradient(180deg,#3a332a,#241f19);color:#f7ecd4;border-color:#241f19}
+  .demo span.on::after{content:"✓";position:absolute;top:2px;right:6px;font-size:12px;color:#e8c476}
+  .demo-cap{text-align:center;font-size:13px;color:var(--ink-soft);margin-top:8px}
+
+  .grade{text-align:center}
+  .grade .g{
+    font-size:96px;line-height:1.05;font-weight:900;color:var(--red);
+    text-shadow:0 3px 0 rgba(255,255,255,.8),0 10px 26px rgba(142,43,33,.28);
+  }
+  .grade .title{font-size:22px;font-weight:900;letter-spacing:.3em;text-indent:.3em;margin-top:2px}
+  .grade .desc{color:var(--ink-soft);font-size:14px;margin-top:6px;line-height:1.7}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+  .stats .cell{background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:12px;padding:9px 2px;text-align:center}
+  .stats .k{font-size:11px;color:var(--ink-soft);letter-spacing:.25em;text-indent:.25em}
+  .stats .v{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+  .knowledge{margin-top:6px}
+  .knowledge h3{font-size:15px;letter-spacing:.25em;margin-bottom:9px;color:var(--ink)}
+  .knowledge ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+  .knowledge li{
+    font-size:13.5px;line-height:1.65;color:var(--ink-soft);
+    background:rgba(255,255,255,.5);border:1px solid rgba(216,201,168,.7);
+    border-left:3px solid var(--gold);border-radius:8px;padding:8px 11px;
+  }
+  .knowledge li b{color:var(--ink);font-size:16px;margin-right:4px}
+  .btnrow{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .hidden{display:none !important}
+  footer{text-align:center;font-size:12px;color:#9a8a68;letter-spacing:.14em;padding-top:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="seal">偏旁<br>寻亲</div>
+    <h1>偏旁<span class="dot">寻亲</span></h1>
+    <div class="subtitle">汉 字 偏 旁 识 别 挑 战</div>
+    <div class="rule"></div>
+  </header>
+
+  <!-- 开局 -->
+  <section id="startPanel" class="panel">
+    <h2>十轮寻亲 · 眼疾手快</h2>
+    <ul class="howto">
+      <li><span class="n">1</span><span>每轮给出一个<b>目标偏旁</b>，在九宫格里点选<b>所有</b>含它的汉字。</span></li>
+      <li><span class="n">2</span><span>每轮限时 <b>20 秒</b>。选对一个 <b>+100</b>，错选一个 <b>−50</b>，全对另有完美奖与<b>连对加成</b>。</span></li>
+      <li><span class="n">3</span><span>共 <b>10 轮</b>，结算评级，还附赠每个偏旁的<b>小知识</b>。纯单击，点错再点即可取消。</span></li>
+    </ul>
+    <div class="demo" aria-hidden="true">
+      <span class="on">河</span><span>林</span><span class="on">海</span><span>打</span><span class="on">泪</span>
+    </div>
+    <div class="demo-cap">例：目标「氵」，就点 河、海、泪</div>
+    <div class="btnrow">
+      <button id="startBtn" class="btn" type="button">开始寻亲</button>
+    </div>
+  </section>
+
+  <!-- 游戏 -->
+  <section id="gamePanel" class="hidden">
+    <div class="hud" style="margin-bottom:8px">
+      <div class="cell"><div class="k">轮次</div><div class="v" id="hudRound">1/10</div></div>
+      <div class="cell"><div class="k">得分</div><div class="v" id="hudScore">0</div></div>
+      <div class="cell"><div class="k">连对</div><div class="v" id="hudCombo">×0</div></div>
+      <div class="cell"><div class="k">剩余</div><div class="v" id="hudTime">20</div></div>
+    </div>
+    <div class="timerbar" style="margin-bottom:12px"><i id="timerFill"></i></div>
+
+    <div class="target" style="margin-bottom:12px">
+      <div class="ask">找出所有含这个偏旁的字</div>
+      <div class="big" id="targetChar">氵</div>
+      <div class="meta" id="targetMeta">三点水 · 本轮藏有 <b>?</b> 个</div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <p class="feedback" id="feedback" style="margin:12px 2px 10px">点选汉字，可多选；选好后点「确认」。</p>
+    <button id="submitBtn" class="btn" type="button">确认提交</button>
+    <p class="hint" style="margin-top:9px">选对 +100 · 错选 −50 · 全对有完美奖 + 连对加成 + 时间奖励</p>
+  </section>
+
+  <!-- 结算 -->
+  <section id="resultPanel" class="panel hidden">
+    <div class="grade">
+      <div class="g" id="gradeLetter">S</div>
+      <div class="title" id="gradeTitle">偏旁宗师</div>
+      <div class="desc" id="gradeDesc"></div>
+    </div>
+    <div class="stats">
+      <div class="cell"><div class="k">总分</div><div class="v" id="statScore">0</div></div>
+      <div class="cell"><div class="k">找对</div><div class="v" id="statRight">0</div></div>
+      <div class="cell"><div class="k">最高连对</div><div class="v" id="statCombo">×0</div></div>
+      <div class="cell"><div class="k">完美轮</div><div class="v" id="statPerfect">0</div></div>
+      <div class="cell"><div class="k">错选</div><div class="v" id="statWrong">0</div></div>
+      <div class="cell"><div class="k">漏选</div><div class="v" id="statMissed">0</div></div>
+    </div>
+    <div class="knowledge">
+      <h3>本局偏旁小知识</h3>
+      <ul id="knowledgeList"></ul>
+    </div>
+    <div class="btnrow">
+      <button id="againBtn" class="btn" type="button">再来一局</button>
+      <button id="copyBtn" class="btn ghost" type="button">复制战绩去分享</button>
+    </div>
+    <p class="hint" id="copyHint" style="margin-top:9px"></p>
+  </section>
+
+  <footer>偏旁寻亲 · 一笔一画皆亲缘</footer>
+</div>
+
+<script>
+"use strict";
+/* ================= 汉字数据 =================
+   每组：偏旁、名称、读音提示、小知识、含该偏旁的常用字池。
+   extra：个别字还明显含有另一个入选偏旁，做干扰项时必须排除，
+          避免出现「其实也含目标偏旁却判错」的不公平情况。 */
+var RADICALS = [
+  { r:"氵", name:"三点水", tip:"「氵」是「水」的偏旁写法，多与水有关：河、海、泪、汗都离不开水。",
+    chars:"河湖海江池洋泪汗浪游洗酒深清" },
+  { r:"木", name:"木字旁", tip:"「木」旁的字多与树木、木材有关：林是双木，森是三木，椅、杯原是木器。",
+    chars:"林森树桥桃柳椅杯枝根板棉" },
+  { r:"扌", name:"提手旁", tip:"「扌」是「手」的偏旁写法，含它的字多是手部动作：打、拍、抱、扶、摸。",
+    chars:"打拍抱扶找扫抓推排摸擦挂" },
+  { r:"艹", name:"草字头", tip:"「艹」是「草」的偏旁写法，含它的字多是植物：花、草、茶、菜、药、荷。",
+    chars:"花草茶菜药荷莲菊兰苗莓" },
+  { r:"女", name:"女字旁", tip:"「女」旁多与女性、婚嫁有关：妈、姐、妹、婚、嫁；「好」是女与子相合。",
+    chars:"妈姐奶姑姨婚嫁姓始妙娘" },
+  { r:"口", name:"口字旁", tip:"「口」旁多与嘴巴的动作有关：唱、喝、叫、吃、咬、喊，全靠一张嘴。",
+    chars:"唱喝叫吃吐咬哈喊嘴味响" },
+  { r:"忄", name:"竖心旁", tip:"「忄」是「心」的偏旁写法，含它的字多与心情有关：情、怕、忙、快、慢。",
+    chars:"情怕忙快慢怀恨惜愉惊" },
+  { r:"日", name:"日字旁", tip:"「日」旁多与太阳、时间有关：晴、晚、早、昨、时；「明」是日月同辉。",
+    chars:"晴晚早星景暖暗昨时明" },
+  { r:"月", name:"月字旁", tip:"「月」旁很多其实是「肉」的变形，与身体有关：肝、肺、脸、肚、腿、腰。",
+    chars:"肝肺脸肚腿腰脖肠肾肩" },
+  { r:"火", name:"火字旁", tip:"「火」旁多与火、热有关：烧、炒、灯、炉、烟；两个火叠成「炎」。",
+    chars:"烧炒灯炉烟烤灭灰炎炸炊" },
+  { r:"石", name:"石字旁", tip:"「石」旁多与石头、硬物有关：砖、破、碎、硬、磨、磁，个个硬邦邦。",
+    chars:"砖破码碎硬研磨碗碰磁砂" },
+  { r:"虫", name:"虫字旁", tip:"「虫」旁多是小动物：蛇、虾、蚁、蜂、蝶、蚊；古人把许多动物都归进虫部。",
+    chars:"蛇虾蚁蜂蝶蚊蚕螺蛙蟹" },
+  { r:"鱼", name:"鱼字旁", tip:"「鱼」旁自然多是水产：鲸、鲤、鲨、鲍；「鲜」是鱼加羊，鲜味双绝。",
+    chars:"鲜鲸鲤鲨鲍鳄鲈鲫鲢鲟" },
+  { r:"鸟", name:"鸟字旁", tip:"「鸟」旁多是禽鸟：鸡、鹅、鸽、鹰、鹤、鸦；「鸣」是鸟开口叫。",
+    chars:"鸡鹅鸽鹰鹤鸦鹊鸥鸣鹭" },
+  { r:"贝", name:"贝字旁", tip:"「贝」旁多与钱财有关：财、货、贵、费、账、赚——古人曾用贝壳当钱。",
+    chars:"财货贵费贸资赏账购贴赚" },
+  { r:"⻊", name:"足字旁", tip:"「⻊」是「足」的偏旁写法，含它的字多与脚的动作有关：跑、跳、踢、踏。",
+    chars:"跑跳踢踏踩路跟距跨蹦" },
+  { r:"讠", name:"言字旁", tip:"「讠」是「言」的简体偏旁写法，含它的字多与说话有关：说、话、语、读、课。",
+    chars:"说话语读课谁谢请记讲认识" },
+  { r:"车", name:"车字旁", tip:"「车」旁多与车辆、转动有关：轮、辆、输、载、辅；「轻」原指车轻快。",
+    chars:"轮轻辆输软较载辅轴轨" },
+  { r:"雨", name:"雨字头", tip:"「雨」头多与天气有关：雪、雾、露、霜、霞、雹，全是天上掉下来的。",
+    chars:"雪雾露霜霞震霉雹零霖" }
+];
+
+/* 个别字除自身偏旁外，还明显含有另一个入选偏旁（作干扰项时排除） */
+var EXTRA = {
+  "明":["月"], "肠":["氵"], "赏":["口"], "话":["口"], "露":["口","⻊"],
+  "霜":["木"], "椅":["口"], "摸":["艹","日"], "草":["日"], "菜":["木"],
+  "药":["讠"], "荷":["口"], "莲":["车"], "唱":["日"], "喝":["日"],
+  "慢":["日"], "惜":["日"], "惊":["口"], "景":["口"], "腰":["女"],
+  "烟":["口"], "磨":["木"], "蝶":["木"], "鲸":["口"], "鲤":["日"],
+  "鲨":["氵"], "鳄":["口"], "鸣":["口"], "贴":["口"], "说":["口"],
+  "语":["口"], "识":["口"], "踢":["日"], "踏":["日"], "踩":["木"],
+  "路":["口"], "霖":["木"], "蹦":["月"], "擦":["月"], "始":["口"],
+  "姑":["口"], "婚":["日"], "课":["日","木"], "鲢":["车"],
+  "鹭":["口","⻊"], "鹊":["日"]
+};
+
+/* 去重（防数据笔误导致同字重复出现） */
+RADICALS.forEach(function(g){
+  var seen = {}, out = [];
+  g.chars.split("").forEach(function(c){ if(!seen[c]){ seen[c]=1; out.push(c); } });
+  g.pool = out;
+});
+
+var TOTAL_ROUNDS = 10, ROUND_SECONDS = 20, GRID_SIZE = 9;
+
+var state = null;
+var timerId = null;
+
+function $(id){ return document.getElementById(id); }
+function shuffle(a){
+  a = a.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t;
+  }
+  return a;
+}
+function containsTarget(ch, targetRadical, targetPool){
+  if(targetPool.indexOf(ch) !== -1) return true;
+  var ex = EXTRA[ch];
+  return !!(ex && ex.indexOf(targetRadical) !== -1);
+}
+
+function newGame(){
+  var order = shuffle(RADICALS).slice(0, TOTAL_ROUNDS);
+  state = {
+    order: order, round: 0, score: 0, combo: 0, bestCombo: 0,
+    right: 0, wrong: 0, missed: 0, perfectRounds: 0,
+    grid: [], answers: {}, selected: {}, locked: true, phase: "play", timeLeft: ROUND_SECONDS
+  };
+  $("startPanel").classList.add("hidden");
+  $("resultPanel").classList.add("hidden");
+  $("gamePanel").classList.remove("hidden");
+  nextRound();
+}
+
+function nextRound(){
+  var g = state.order[state.round];
+  /* 本轮正确字个数 3~5 个，随机 */
+  var answerCount = 3 + Math.floor(Math.random()*3);
+  var answers = shuffle(g.pool).slice(0, answerCount);
+
+  /* 干扰字：从其他偏旁字池抽，且绝不能含有目标偏旁 */
+  var distractPool = [];
+  RADICALS.forEach(function(other){
+    if(other === g) return;
+    other.pool.forEach(function(c){
+      if(!containsTarget(c, g.r, g.pool) && distractPool.indexOf(c) === -1) distractPool.push(c);
+    });
+  });
+  var distractors = shuffle(distractPool).slice(0, GRID_SIZE - answerCount);
+
+  state.grid = shuffle(answers.concat(distractors));
+  state.answers = {};
+  answers.forEach(function(c){ state.answers[c] = true; });
+  state.selected = {};
+  state.locked = false;
+  state.phase = "play";
+  state.timeLeft = ROUND_SECONDS;
+
+  $("targetChar").textContent = g.r;
+  $("targetMeta").innerHTML = g.name + " · 本轮藏有 <b>" + answerCount + "</b> 个";
+  $("feedback").innerHTML = "点选所有含「<b>" + g.r + "</b>」的字，可多选；选好后点「确认」。";
+  $("submitBtn").disabled = false;
+  $("submitBtn").textContent = "确认提交";
+  renderGrid();
+  renderHud();
+  startTimer();
+}
+
+function renderGrid(reveal){
+  var grid = $("grid");
+  grid.innerHTML = "";
+  state.grid.forEach(function(ch){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "tile";
+    b.textContent = ch;
+    b.setAttribute("aria-label", "汉字 " + ch);
+    if(reveal){
+      b.disabled = true;
+      var isAns = !!state.answers[ch], isSel = !!state.selected[ch];
+      if(isAns && isSel) b.classList.add("right");
+      else if(isAns && !isSel) b.classList.add("missed");
+      else if(!isAns && isSel) b.classList.add("wrong");
+    }else{
+      b.setAttribute("aria-pressed", state.selected[ch] ? "true" : "false");
+      if(state.selected[ch]) b.classList.add("sel");
+      b.addEventListener("click", function(){
+        if(state.locked) return;
+        if(state.selected[ch]) delete state.selected[ch];
+        else state.selected[ch] = true;
+        renderGrid(false);
+      });
+    }
+    grid.appendChild(b);
+  });
+}
+
+function renderHud(){
+  $("hudRound").textContent = (state.round+1) + "/" + TOTAL_ROUNDS;
+  $("hudScore").textContent = state.score;
+  var comboEl = $("hudCombo");
+  comboEl.textContent = "×" + state.combo;
+  comboEl.className = "v" + (state.combo >= 2 ? " hot" : "");
+  var t = Math.max(0, Math.ceil(state.timeLeft));
+  var timeEl = $("hudTime");
+  timeEl.textContent = t;
+  timeEl.className = "v" + (t <= 5 && !state.locked ? " hot" : "");
+  var fill = $("timerFill");
+  fill.style.width = Math.max(0, state.timeLeft / ROUND_SECONDS * 100) + "%";
+  fill.className = (state.timeLeft <= 5 && !state.locked) ? "low" : "";
+}
+
+function startTimer(){
+  stopTimer();
+  var last = Date.now();
+  timerId = setInterval(function(){
+    var now = Date.now();
+    state.timeLeft -= (now - last) / 1000;
+    last = now;
+    if(state.timeLeft <= 0){
+      state.timeLeft = 0;
+      renderHud();
+      submitRound(true);
+      return;
+    }
+    renderHud();
+  }, 100);
+}
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+
+function submitRound(timedOut){
+  if(state.locked) return;
+  state.locked = true;
+  stopTimer();
+  $("submitBtn").disabled = true;
+
+  var g = state.order[state.round];
+  var right = 0, wrong = 0, missed = 0;
+  state.grid.forEach(function(ch){
+    var isAns = !!state.answers[ch], isSel = !!state.selected[ch];
+    if(isAns && isSel) right++;
+    else if(!isAns && isSel) wrong++;
+    else if(isAns && !isSel) missed++;
+  });
+
+  var perfect = (wrong === 0 && missed === 0);
+  var delta = right * 100 - wrong * 50;
+  var bonus = 0;
+  if(perfect){
+    state.combo += 1;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    state.perfectRounds += 1;
+    bonus = 50 + (state.combo - 1) * 20 + Math.ceil(state.timeLeft) * 2;
+    delta += bonus;
+  }else{
+    state.combo = 0;
+  }
+  state.score += delta;
+  state.right += right; state.wrong += wrong; state.missed += missed;
+
+  renderGrid(true);
+  renderHud();
+
+  var answerList = state.grid.filter(function(c){ return state.answers[c]; }).join("、");
+  var head;
+  if(perfect){
+    head = "<span class='good'>全对！" + (state.combo >= 2 ? "连对 ×" + state.combo + "！" : "") +
+           "</span> 本轮 <b>+" + delta + "</b>（含完美奖与加成 " + bonus + "）";
+  }else{
+    head = (timedOut ? "<span class='bad'>时间到！</span>" : "") +
+           "找对 <b>" + right + "</b> 个" +
+           (wrong ? "，<span class='bad'>错选 " + wrong + " 个（−" + (wrong*50) + "）</span>" : "") +
+           (missed ? "，漏选 <b>" + missed + " 个</b>" : "") +
+           "，本轮 <b>" + (delta >= 0 ? "+" : "") + delta + "</b>";
+  }
+  $("feedback").innerHTML = head +
+    "<br>含「<b>" + g.r + "</b>」的是：" + answerList +
+    "<span class='tip'>小知识：" + g.tip + "</span>";
+
+  var isLast = state.round >= TOTAL_ROUNDS - 1;
+  state.phase = "reveal";
+  var btn = $("submitBtn");
+  btn.disabled = false;
+  btn.textContent = isLast ? "查看结算" : "下一轮";
+}
+
+function gradeOf(score, perfectRounds){
+  if(score >= 4200) return { g:"S", t:"偏旁宗师", d:"火眼金睛，一笔一画都逃不过你的眼睛。汉字亲缘，尽在掌握。" };
+  if(score >= 3400) return { g:"A", t:"寻亲高手", d:"绝大多数亲戚都认出来了，只差临门一脚登顶宗师。" };
+  if(score >= 2600) return { g:"B", t:"字里行家", d:"功底扎实。再留意那些藏得深的偏旁，连对加成会带你飞。" };
+  if(score >= 1800) return { g:"C", t:"初识亲缘", d:"已经摸到门道了。记住小知识里的规律，下一局大有可为。" };
+  return { g:"D", t:"认亲新手", d:"偏旁们还不太熟。看完下面的小知识，再来一局试试手气。" };
+}
+
+function finish(){
+  stopTimer();
+  $("gamePanel").classList.add("hidden");
+  $("resultPanel").classList.remove("hidden");
+  var gr = gradeOf(state.score, state.perfectRounds);
+  $("gradeLetter").textContent = gr.g;
+  $("gradeTitle").textContent = gr.t;
+  $("gradeDesc").textContent = gr.d;
+  $("statScore").textContent = state.score;
+  $("statRight").textContent = state.right;
+  $("statCombo").textContent = "×" + state.bestCombo;
+  $("statPerfect").textContent = state.perfectRounds;
+  $("statWrong").textContent = state.wrong;
+  $("statMissed").textContent = state.missed;
+  $("copyHint").textContent = "";
+
+  var ul = $("knowledgeList");
+  ul.innerHTML = "";
+  state.order.forEach(function(g){
+    var li = document.createElement("li");
+    li.innerHTML = "<b>" + g.r + "</b>（" + g.name + "）" + g.tip.replace(/^「[^」]*」[^：]*：?/, "");
+    ul.appendChild(li);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+$("startBtn").addEventListener("click", newGame);
+$("againBtn").addEventListener("click", newGame);
+$("submitBtn").addEventListener("click", function(){
+  if(!state) return;
+  if(state.phase === "reveal"){
+    if(state.round >= TOTAL_ROUNDS - 1) finish();
+    else { state.round += 1; nextRound(); }
+  }else{
+    submitRound(false);
+  }
+});
+$("copyBtn").addEventListener("click", function(){
+  var gr = gradeOf(state.score, state.perfectRounds);
+  var text = "我在《偏旁寻亲》里拿了 " + state.score + " 分，评级 " + gr.g + "（" + gr.t + "），" +
+             "找对 " + state.right + " 个字，最高连对 ×" + state.bestCombo + "。你能认出所有汉字亲戚吗？";
+  function done(ok){
+    $("copyHint").textContent = ok ? "战绩已复制，去粘贴分享吧。" : "复制失败，长按下面文字手动复制：" + text;
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
+  }else{
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
+    document.body.removeChild(ta);
+    done(ok);
+  }
+});
+</script>
+</body>
+</html>

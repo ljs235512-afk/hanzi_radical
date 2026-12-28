@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>差一点就完美</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#111;display:flex;justify-content:center;min-height:100vh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+#stage{position:relative;width:min(100vw,56.25vh);height:min(177.78vw,100vh);background:linear-gradient(180deg,#1b2340,#0e1226 60%,#141a33);color:#fff;overflow:hidden;user-select:none;cursor:pointer}
+#hud{position:absolute;top:5%;left:6%;right:22%;display:flex;justify-content:space-between;font-size:15px;opacity:.92}
+#title{position:absolute;top:11%;left:0;right:18%;text-align:center;font-size:34px;font-weight:800;letter-spacing:2px}
+#sub{position:absolute;top:17.5%;left:0;right:18%;text-align:center;font-size:16px;color:#ffd75e;font-weight:700}
+#cup{position:absolute;left:14%;top:30%;width:52%;height:38%;border:6px solid rgba(255,255,255,.85);border-top:none;border-radius:0 0 36px 36px;overflow:hidden;background:rgba(255,255,255,.06)}
+#water{position:absolute;left:0;right:0;bottom:0;height:0%;background:linear-gradient(180deg,#57c8ff,#1e7fe0);transition:none}
+#target{position:absolute;left:12%;right:32%;top:36.8%;border-top:4px dashed #ff4d6d;z-index:3}
+#target span{position:absolute;right:-8px;top:-26px;color:#ff8296;font-size:13px;font-weight:700}
+#msg{position:absolute;top:71%;left:0;right:18%;text-align:center;font-size:24px;font-weight:800;min-height:34px}
+#detail{position:absolute;top:77%;left:0;right:18%;text-align:center;font-size:15px;color:#c9d4ff;min-height:22px}
+#btn{position:absolute;bottom:6%;left:16%;width:52%;padding:16px 0;text-align:center;background:#ff4d6d;border-radius:999px;font-size:19px;font-weight:800;box-shadow:0 8px 24px rgba(255,77,109,.45)}
+#dots{position:absolute;top:24%;left:0;right:18%;text-align:center;font-size:18px;letter-spacing:8px;color:#5b6aa8}
+#dots b{color:#ffd75e}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hud"><span id="round">第 1/5 杯</span><span id="score">得分 0</span></div>
+  <div id="title">差一点就完美</div>
+  <div id="sub">点一下屏幕，让水停在红线！</div>
+  <div id="dots"></div>
+  <div id="cup"><div id="water"></div></div>
+  <div id="target"><span>完美线</span></div>
+  <div id="msg"></div>
+  <div id="detail"></div>
+  <div id="btn">点我停水</div>
+</div>
+<script>
+var stage=document.getElementById('stage'),water=document.getElementById('water'),
+msg=document.getElementById('msg'),detail=document.getElementById('detail'),
+btn=document.getElementById('btn'),roundEl=document.getElementById('round'),
+scoreEl=document.getElementById('score'),dots=document.getElementById('dots');
+var TARGET=82,round=1,score=0,level=0,dir=1,speed=55,playing=true,last=0,results=[];
+function drawDots(){var s='';for(var i=1;i<=5;i++){s+=(i<round||(i===round&&!playing&&results.length===5))?'<b>●</b>':'●';}dots.innerHTML=s;}
+function startRound(){
+  level=0;dir=1;playing=true;last=0;
+  speed=48+round*14;
+  roundEl.textContent='第 '+round+'/5 杯';
+  scoreEl.textContent='得分 '+score;
+  msg.textContent='';detail.textContent='';
+  btn.textContent='点我停水';
+  drawDots();
+  requestAnimationFrame(tick);
+}
+function tick(t){
+  if(!playing)return;
+  if(!last)last=t;
+  var dt=(t-last)/1000;last=t;
+  level+=dir*speed*dt;
+  if(level>=100){level=100;dir=-1;}
+  if(level<=0){level=0;dir=1;}
+  water.style.height=level+'%';
+  requestAnimationFrame(tick);
+}
+function grade(err){
+  if(err<=0.8)return['完美！强迫症当场治愈',100];
+  if(err<=2)return['就差一丢丢！',90];
+  if(err<=4)return['差一点点，好难受',75];
+  if(err<=7)return['差得有点多',55];
+  if(err<=12)return['手抖了吧',35];
+  return['这杯没救了',15];
+}
+function finish(){
+  playing=false;
+  var avg=results.reduce(function(a,b){return a+b;},0)/results.length;
+  var title=avg<=1.5?'人形量杯':avg<=3?'强迫症克星':avg<=5.5?'手稳达人':avg<=9?'差不多先生':'随缘倒水派';
+  msg.textContent='称号：'+title;
+  detail.textContent='总分 '+score+' · 平均误差 '+avg.toFixed(1)+' 毫米 · 你能超过我吗？';
+  btn.textContent='再来一局';
+  drawDots();
+}
+stage.addEventListener('pointerdown',function(){
+  if(results.length===5&&!playing){round=1;score=0;results=[];startRound();return;}
+  if(!playing)return;
+  playing=false;
+  var err=Math.abs(level-TARGET)/10;
+  results.push(err);
+  var g=grade(err);score+=g[1];
+  scoreEl.textContent='得分 '+score;
+  msg.textContent=g[0];
+  detail.textContent='误差 '+err.toFixed(1)+' 毫米 · 本杯 +'+g[1]+' 分';
+  if(round>=5){setTimeout(finish,900);btn.textContent='看结果';}
+  else{btn.textContent='下一杯（更快）';round++;setTimeout(startRound,1100);}
+});
+startRound();
+</script>
+</body>
+</html>
