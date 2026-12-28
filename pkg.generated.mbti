@@ -1,0 +1,59 @@
+// Generated file, DON'T EDIT IT
+package "ljs235512-afk/hanzi_radical"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn all_radicals() -> Array[Radical]
+
+pub fn char_count() -> Int32
+
+pub fn chars_of(Char) -> Array[Char]
+
+pub fn common_radicals(Char, Char) -> Array[Char]
+
+pub fn contains_radical(Char, Char) -> Bool
+
+pub fn find_radical(Char) -> Radical?
+
+pub fn grade(Int32) -> String
+
+pub fn primary_radical(Char) -> Char?
+
+pub fn quiz_round(Int32, Int32, Int32) -> QuizRound
+
+pub fn radical_count() -> Int32
+
+pub fn radicals_of(Char) -> Array[Char]
+
+pub fn relatives(Char) -> Array[Char]
+
+pub fn score_round(Array[Char], Array[Char], Int32, Int32) -> Int32
+
+pub fn search(String) -> Array[Radical]
+
+pub fn title_for_score(Int32) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct QuizRound {
+  radical : Char
+  grid : Array[Char]
+  answers : Array[Char]
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Radical {
+  radical : Char
+  name : String
+  tip : String
+  chars : String
+}
+
+// Type aliases
+
+// Traits

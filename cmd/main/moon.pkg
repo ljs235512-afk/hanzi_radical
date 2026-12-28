@@ -1,0 +1,5 @@
+import {
+  "ljs235512-afk/hanzi_radical" @lib,
+}
+
+pkgtype(kind: "executable")

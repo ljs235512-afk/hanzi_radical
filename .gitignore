@@ -1,0 +1,7 @@
+_build/
+target/
+.mooncakes/
+# 内部文件，不进公开仓库
+GitHub建仓推送方案.md
+报名选题文案.md
+报名照填清单.md
